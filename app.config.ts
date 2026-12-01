@@ -27,6 +27,14 @@ if (!NAVER_MAP_CLIENT_ID) {
   );
 }
 
+const KAKAO_NATIVE_APP_KEY = process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY;
+
+if (!KAKAO_NATIVE_APP_KEY) {
+  throw new Error(
+    "EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY 가 없습니다. .env.example을 복사해 .env를 만들고 값을 채우세요.",
+  );
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "TripPaw",
@@ -111,8 +119,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-build-properties",
       {
         android: {
-          extraMavenRepos: ["https://repository.map.naver.com/archive/maven"],
+          extraMavenRepos: [
+            "https://repository.map.naver.com/archive/maven",
+            "https://devrepo.kakao.com/nexus/content/groups/public/",
+          ],
         },
+      },
+    ],
+    // AndroidManifest에 카카오 로그인 복귀용 scheme(kakao{앱키})과 AuthCodeHandlerActivity를 넣는다.
+    // 카카오톡/브라우저에서 로그인을 마치고 이 scheme으로 앱에 돌아온다.
+    [
+      "@react-native-kakao/core",
+      {
+        nativeAppKey: KAKAO_NATIVE_APP_KEY,
+        android: { authCodeHandlerActivity: true },
       },
     ],
 

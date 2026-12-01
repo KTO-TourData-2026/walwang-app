@@ -1,3 +1,4 @@
+import { initializeKakaoSDK } from "@react-native-kakao/core";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -9,6 +10,12 @@ import { queryClient } from "@/api/query-client";
 import { DemoModeFloatingToggle } from "@/components/demo/demo-mode-floating-toggle";
 
 SplashScreen.preventAutoHideAsync();
+
+// 카카오 API(login 등)는 SDK 초기화가 끝난 뒤에만 동작한다. 앱 시작 시 한 번만 호출한다.
+const KAKAO_NATIVE_APP_KEY = process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY;
+if (KAKAO_NATIVE_APP_KEY) {
+  initializeKakaoSDK(KAKAO_NATIVE_APP_KEY);
+}
 
 export default function RootLayout() {
   return (
