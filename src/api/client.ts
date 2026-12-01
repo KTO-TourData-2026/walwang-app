@@ -1,7 +1,10 @@
-import axios, { type InternalAxiosRequestConfig } from "axios";
+import axios, {
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from "axios";
 import * as SecureStore from "expo-secure-store";
 
-import { toApiHttpError } from "@/api/http-error";
+import { ApiHttpError, toApiHttpError } from "@/api/http-error";
 
 /**
  * [환경변수 함정] RN에는 process.env가 없다.
@@ -64,18 +67,7 @@ async function reissueTokens() {
     { refreshToken },
     { headers: { "Content-Type": "application/json" } },
   );
-  const auth = res.headers.authorization ?? res.headers.Authorization;
-  const access =
-    typeof auth === "string" ? auth.replace(/^Bearer\s+/i, "") : null;
-  const newRefresh = (res.data as { refreshToken?: string })?.refreshToken;
-
-  // 서버가 refresh를 회전하므로 access·refresh 둘 다 온 경우만 성공 처리(옛 토큰 유지 방지).
-  if (!access || !newRefresh) {
-    throw new Error("재발급 응답에 토큰이 없음");
-  }
-
-  await setAccessToken(access);
-  await setRefreshToken(newRefresh);
+  await saveTokensFromResponse(res);
 }
 
 // 동시 401이 여러 번 재발급을 부르지 않도록 진행 중 Promise를 공유(single-flight).
@@ -106,7 +98,10 @@ apiClient.interceptors.response.use(
       console.info(`[API ✗] ${status ?? "-"} ${url}`, body?.message ?? "");
     }
 
-    const skip = url.includes("/user/reissue") || url.includes("/user/login");
+    const skip =
+      url.includes("/user/reissue") ||
+      url.includes("/user/login") ||
+      url.includes("/user/oauth/kakao");
 
     if (status === 401 && config && !config._retry && !skip) {
       config._retry = true;
@@ -148,4 +143,21 @@ export async function clearRefreshToken() {
 /** 로그인/로그아웃/탈퇴에서 두 토큰을 함께 정리할 때 사용. */
 export async function clearTokens() {
   await Promise.all([clearAccessToken(), clearRefreshToken()]);
+}
+
+/** 응답에서 액세스토큰, 리프레시토큰을 꺼내 저장하는 공용 함수
+ * 서버가 refresh를 매번 새로 발급해주므로 둘 다 온 경우만 저장한다.(옛 refresh가 남으면 다음 재발급 실패!)
+ */
+export async function saveTokensFromResponse(
+  res: AxiosResponse<{ refreshToken?: string }>,
+) {
+  const auth = res.headers.authorization ?? res.headers.Authorization;
+  const access =
+    typeof auth === "string" ? auth.replace(/^Bearer\s+/i, "") : null;
+  const refreshToken = res.data?.refreshToken;
+  if (!access || !refreshToken) {
+    throw new ApiHttpError(0, "응답에 토큰이 없어요.");
+  }
+  await setAccessToken(access);
+  await setRefreshToken(refreshToken);
 }

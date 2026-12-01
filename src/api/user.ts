@@ -2,7 +2,7 @@ import {
   apiClient,
   clearTokens,
   getRefreshToken,
-  setAccessToken,
+  saveTokensFromResponse,
   setRefreshToken,
 } from "@/api/client";
 import { getDemoMode } from "@/api/demo";
@@ -23,6 +23,10 @@ import type {
   UserProfileResponse,
   UserSignUpRequest,
   UserSummary,
+  KakaoLoginRequest,
+  KakaoLoginResponse,
+  KakaoLoginResult,
+  KakaoSignUpRequest,
 } from "@/types/user";
 
 const PASSPORT_STATUS_MAP: Record<PassportServerStatus, PassportStatus> = {
@@ -84,21 +88,40 @@ export async function login(body: UserLoginRequest): Promise<void> {
     API_ENDPOINTS.user.login,
     body,
   );
-  const auth = res.headers.authorization ?? res.headers.Authorization;
-  const access =
-    typeof auth === "string" ? auth.replace(/^Bearer\s+/i, "") : null;
-  const refreshToken = res.data?.refreshToken;
-
-  // access(헤더)·refresh(바디) 둘 다 있어야 로그인 성공 — 하나라도 없으면 실패 처리.
-  if (!access || !refreshToken) {
-    throw new ApiHttpError(0, "로그인 응답에 토큰이 없어요.");
-  }
-
-  await setAccessToken(access);
-  await setRefreshToken(refreshToken);
+  await saveTokensFromResponse(res);
 }
 
-// 내 정보. swagger 응답이 camelCase(UserProfileResponse)라 필요한 필드만 추린다.
+// 카카오 로그인(POST /user/oauth/kakao). LOGIN이면 토큰 저장, SIGNUP_REQUIRED면 signupToken 반환.
+export async function kakaoLogin(
+  kakaoAccessToken: string,
+): Promise<KakaoLoginResult> {
+  const body: KakaoLoginRequest = { kakaoAccessToken };
+  const res = await apiClient.post<KakaoLoginResponse>(
+    API_ENDPOINTS.user.kakaoLogin,
+    body,
+  );
+
+  if (res.data.result === "LOGIN") {
+    await saveTokensFromResponse(res);
+    return { result: "LOGIN" };
+  }
+
+  const signupToken = res.data.signupToken;
+  if (!signupToken) {
+    throw new ApiHttpError(0, "카카오 로그인 응답에 가입 토큰이 없어요.");
+  }
+  return { result: "SIGNUP_REQUIRED", signupToken };
+}
+
+// 카카오 회원가입(POST /user/oauth/kakao/signUp). 성공 시 바로 로그인 상태가 되도록 토큰을 저장한다.
+// 403(signupToken 만료 10분)·409(닉네임 중복)는 ApiHttpError로 그대로 던진다.
+export async function kakaoSignUp(body: KakaoSignUpRequest): Promise<void> {
+  const res = await apiClient.post<KakaoLoginResponse>(
+    API_ENDPOINTS.user.kakaoSignUp,
+    body,
+  );
+  await saveTokensFromResponse(res);
+}
 export async function getMyProfile(): Promise<UserSummary> {
   // 현재 모드(demo)를 붙여 리뷰 목록·여권과 같은 공간의 개수를 받는다(모드가 다르면 서로 0).
   const { data } = await apiClient.get<UserProfileResponse>(

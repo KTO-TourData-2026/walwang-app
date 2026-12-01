@@ -4,6 +4,8 @@ export const API_ENDPOINTS = {
   user: {
     signUp: "/user/signUp",
     login: "/user/login",
+    kakaoLogin: "/user/oauth/kakao",
+    kakaoSignUp: "/user/oauth/kakao/signUp",
     logout: "/user/logout",
     reissue: "/user/reissue", // refreshToken으로 access 재발급(14일 슬라이딩)
     me: "/user/me", // GET(내 정보) · PATCH(수정) · DELETE(탈퇴)
