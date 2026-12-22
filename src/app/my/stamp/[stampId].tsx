@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingView } from "@/components/ui/loading-view";
 import { Palette, Radius, Spacing } from "@/constants/theme";
-import { usePassportDetailQuery } from "@/hooks/use-passport-detail-query";
+import { usePassportDetailQuery } from "@/hooks/user/use-passport-detail-query";
 import { formatReviewDate } from "@/utils/date";
 import { isLoadableImageUrl } from "@/utils/stamp";
 

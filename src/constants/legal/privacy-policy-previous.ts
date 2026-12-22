@@ -1,4 +1,4 @@
-import type { PreviousVersion } from "@/constants/terms";
+import type { PreviousVersion } from "@/constants/legal/terms";
 
 // 처리방침 15조 ③·④에 따라 이전 버전을 앱에서 열람할 수 있게 둔다(TermContentModal의 [이전 버전 보기]).
 // 최신순. 다음 개정 때는 terms.ts의 현재 본문을 맨 앞에 추가한다.

@@ -17,16 +17,16 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 
-import { ApiHttpError } from "@/api/http-error";
+import { ApiHttpError, toUserMessage } from "@/api/http-error";
+import { KakaoLoginButton } from "@/components/auth/kakao-login-button";
+import { TermContentModal } from "@/components/legal/term-content-modal";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
-import { KakaoLoginButton } from "@/components/ui/kakao-login-button";
-import { TermContentModal } from "@/components/ui/term-content-modal";
 import { TextField } from "@/components/ui/text-field";
-import type { TermContentCode } from "@/constants/terms";
+import type { TermContentCode } from "@/constants/legal/terms";
 import { MaxContentWidth, Palette, Radius, Spacing } from "@/constants/theme";
-import { useKakaoLoginMutation } from "@/hooks/use-kakao-login-mutation";
-import { useLoginMutation } from "@/hooks/use-login-mutation";
+import { useKakaoLoginMutation } from "@/hooks/user/use-kakao-login-mutation";
+import { useLoginMutation } from "@/hooks/user/use-login-mutation";
 
 const loginSchema = z.object({
   email: z
@@ -81,12 +81,7 @@ export default function LoginScreen() {
         setSubmitError("이메일 또는 비밀번호가 올바르지 않아요.");
         return;
       }
-      Alert.alert(
-        "로그인 실패",
-        error instanceof ApiHttpError
-          ? error.message
-          : "네트워크 상태를 확인한 뒤 다시 시도해주세요.",
-      );
+      Alert.alert("로그인 실패", toUserMessage(error));
     }
   });
 

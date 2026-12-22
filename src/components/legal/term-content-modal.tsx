@@ -1,13 +1,13 @@
 import { useState } from "react";
 
 import { TermsModal } from "@/components/ui/terms-modal";
-import { PRIVACY_POLICY_PREVIOUS } from "@/constants/privacy-policy-previous";
+import { PRIVACY_POLICY_PREVIOUS } from "@/constants/legal/privacy-policy-previous";
 import {
   type PreviousVersion,
   TERMS,
   type TermContentCode,
-} from "@/constants/terms";
-import { TERMS_OF_SERVICE_PREVIOUS } from "@/constants/terms-of-service-previous";
+} from "@/constants/legal/terms";
+import { TERMS_OF_SERVICE_PREVIOUS } from "@/constants/legal/terms-of-service-previous";
 
 const PREVIOUS_VERSIONS: Partial<Record<TermContentCode, PreviousVersion[]>> = {
   TERMS_OF_SERVICE: TERMS_OF_SERVICE_PREVIOUS,

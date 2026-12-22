@@ -20,10 +20,10 @@ import { LoadingView } from "@/components/ui/loading-view";
 import { PopoverMenu, type MenuAnchor } from "@/components/ui/popover-menu";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { Palette, Spacing } from "@/constants/theme";
-import { useDeleteReviewMutation } from "@/hooks/use-delete-review-mutation";
-import { useReportReviewMutation } from "@/hooks/use-report-review-mutation";
-import { useStoreDetailQuery } from "@/hooks/use-store-detail-query";
-import { useStoreReviewsQuery } from "@/hooks/use-store-reviews-query";
+import { useDeleteReviewMutation } from "@/hooks/review/use-delete-review-mutation";
+import { useReportReviewMutation } from "@/hooks/review/use-report-review-mutation";
+import { useStoreDetailQuery } from "@/hooks/store/use-store-detail-query";
+import { useStoreReviewsQuery } from "@/hooks/store/use-store-reviews-query";
 
 type ReviewMenu = { anchor: MenuAnchor; reviewId: string; mine: boolean };
 

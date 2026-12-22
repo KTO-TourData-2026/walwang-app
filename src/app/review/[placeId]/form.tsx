@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useRef } from "react";
 
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
@@ -16,20 +16,18 @@ import { ReviewHeaderTitle } from "@/components/review/review-header-title";
 import { ReviewResultBadge } from "@/components/review/review-result-badge";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { SelectChip } from "@/components/ui/select-chip";
 import { TextField } from "@/components/ui/text-field";
 import { HASHTAGS } from "@/constants/hashtags";
-import { SIZE_LABEL } from "@/constants/status";
+import { SIZE_LABEL, SIZE_ORDER } from "@/constants/status";
 import { Palette, Radius, Spacing } from "@/constants/theme";
-import { useCreateReviewMutation } from "@/hooks/use-create-review-mutation";
-import { useStoreDetailQuery } from "@/hooks/use-store-detail-query";
+import { useCreateReviewMutation } from "@/hooks/review/use-create-review-mutation";
+import { useStoreDetailQuery } from "@/hooks/store/use-store-detail-query";
 import { useReviewDraft } from "@/stores/review-draft";
-import type { SizeKey } from "@/types/place";
 
 const MIN_CONTENT = 10;
 const MAX_CONTENT = 50;
-
-const SIZE_ORDER: SizeKey[] = ["smallMedium", "large"];
 
 export default function ReviewFormScreen() {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
@@ -153,7 +151,7 @@ export default function ReviewFormScreen() {
           </View>
         ) : null}
 
-        <Field title="견종 크기" required>
+        <FormField title="견종 크기" required>
           <View style={styles.chipRow}>
             {SIZE_ORDER.map((value) => (
               <SelectChip
@@ -164,10 +162,10 @@ export default function ReviewFormScreen() {
               />
             ))}
           </View>
-        </Field>
+        </FormField>
 
         {allowed ? (
-          <Field title="해시태그" caption="선택">
+          <FormField title="해시태그" caption="선택">
             <View style={styles.chipWrap}>
               {HASHTAGS.map((tag) => (
                 <SelectChip
@@ -178,13 +176,14 @@ export default function ReviewFormScreen() {
                 />
               ))}
             </View>
-          </Field>
+          </FormField>
         ) : null}
 
-        <Field
+        <FormField
           title={allowed ? "한마디" : "어떤 상황이었나요?"}
           required
           caption="10자 이상 작성해 주세요"
+          trailingAlign="end"
           trailing={
             <ThemedText type="label05" color={Palette.gray[400]}>
               {content.trim().length} / {MAX_CONTENT}
@@ -204,7 +203,7 @@ export default function ReviewFormScreen() {
             focusColor={allowed ? Palette.black : Palette.main[500]}
             style={styles.textarea}
           />
-        </Field>
+        </FormField>
 
         {!allowed ? (
           <View style={styles.warningBox}>
@@ -232,43 +231,6 @@ export default function ReviewFormScreen() {
   );
 }
 
-function Field({
-  title,
-  required,
-  caption,
-  trailing,
-  children,
-}: {
-  title: string;
-  required?: boolean;
-  caption?: string;
-  trailing?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <View style={styles.field}>
-      <View style={styles.fieldHeader}>
-        <ThemedText type="subtitle03" color={Palette.gray[700]}>
-          {title}
-          {required ? (
-            <ThemedText type="subtitle03" color={Palette.main[500]}>
-              {" *"}
-            </ThemedText>
-          ) : null}
-        </ThemedText>
-        {caption ? (
-          <ThemedText type="label05" color={Palette.gray[400]}>
-            {caption}
-          </ThemedText>
-        ) : null}
-        <View style={styles.fieldSpacer} />
-        {trailing}
-      </View>
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: {
     flex: 1,
@@ -277,17 +239,6 @@ const styles = StyleSheet.create({
   content: {
     gap: Spacing.four,
     padding: Spacing.four,
-  },
-  field: {
-    gap: Spacing.three,
-  },
-  fieldHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.two,
-  },
-  fieldSpacer: {
-    flex: 1,
   },
   badgeRow: {
     flexDirection: "row",
