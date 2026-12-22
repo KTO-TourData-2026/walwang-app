@@ -1,15 +1,22 @@
 import { useState } from "react";
 
-import { useRouter } from "expo-router";
-
 import { TermsModal } from "@/components/ui/terms-modal";
-import { REVISION_BANNER } from "@/constants/policy-revision";
 import { PRIVACY_POLICY_PREVIOUS } from "@/constants/privacy-policy-previous";
-import { TERMS, type TermContentCode } from "@/constants/terms";
+import {
+  type PreviousVersion,
+  TERMS,
+  type TermContentCode,
+} from "@/constants/terms";
+import { TERMS_OF_SERVICE_PREVIOUS } from "@/constants/terms-of-service-previous";
+
+const PREVIOUS_VERSIONS: Partial<Record<TermContentCode, PreviousVersion[]>> = {
+  TERMS_OF_SERVICE: TERMS_OF_SERVICE_PREVIOUS,
+  PRIVACY_POLICY: PRIVACY_POLICY_PREVIOUS,
+};
 
 /**
- * 약관·처리방침 전문 모달. 개인정보 처리방침은 하단 링크로 이전 버전을 오갈 수 있다(처리방침 15조 ④).
- * 이용약관·개인정보 처리방침에는 개정 안내 배너가 붙는다.
+ * 약관·처리방침 전문 모달. 이용약관과 개인정보 처리방침은 하단 링크로 이전 버전을 오갈 수 있다
+ * (이용약관 3조 5항, 처리방침 15조 ④).
  */
 export function TermContentModal({
   code,
@@ -18,45 +25,30 @@ export function TermContentModal({
   code: TermContentCode | null;
   onClose: () => void;
 }) {
-  const router = useRouter();
-  const [showPrevious, setShowPrevious] = useState(false);
+  // null이면 현재 버전을 보여준다.
+  const [previous, setPrevious] = useState<PreviousVersion | null>(null);
 
-  const isPolicy = code === "PRIVACY_POLICY";
-  const content =
-    isPolicy && showPrevious ? PRIVACY_POLICY_PREVIOUS : code && TERMS[code];
+  const content = previous ?? (code && TERMS[code]);
+  const previousVersions = (code && PREVIOUS_VERSIONS[code]) ?? [];
 
   const close = () => {
-    setShowPrevious(false);
+    setPrevious(null);
     onClose();
   };
 
-  const banner =
-    code === "TERMS_OF_SERVICE" || code === "PRIVACY_POLICY"
-      ? {
-          ...REVISION_BANNER,
-          onPress: () => {
-            close();
-            router.push("/policy-notice");
-          },
-        }
-      : undefined;
+  const footerLinks = previous
+    ? [{ label: "현재 버전 보기", onPress: () => setPrevious(null) }]
+    : previousVersions.map((version) => ({
+        label: `이전 버전 보기 (${version.caption})`,
+        onPress: () => setPrevious(version),
+      }));
 
   return (
     <TermsModal
       visible={code !== null}
       title={content ? content.title : ""}
       body={content ? content.body : ""}
-      banner={banner}
-      footerLink={
-        isPolicy
-          ? {
-              label: showPrevious
-                ? "현재 버전 보기"
-                : `이전 버전 보기 (${PRIVACY_POLICY_PREVIOUS.caption})`,
-              onPress: () => setShowPrevious((prev) => !prev),
-            }
-          : undefined
-      }
+      footerLinks={footerLinks}
       onClose={close}
     />
   );
