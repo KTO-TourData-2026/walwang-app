@@ -69,6 +69,8 @@ export default function LoginScreen() {
 
   // 로그인 성공 시 토큰이 저장되고 지도로 이동. 자격증명 오류(401)는 인라인, 그 외는 Alert(입력값 유지).
   const onSubmit = handleSubmit(async (values) => {
+    // 키보드 엔터는 버튼 disabled를 거치지 않으므로, 진행 중인 로그인이 있으면 여기서 막는다.
+    if (loginMutation.isPending || kakaoLoginMutation.isPending) return;
     setSubmitError(null);
     try {
       await loginMutation.mutateAsync(values);

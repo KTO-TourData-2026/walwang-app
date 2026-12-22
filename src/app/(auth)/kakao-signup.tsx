@@ -81,6 +81,7 @@ export default function KakaoSignupScreen() {
     trigger,
     setError,
     clearErrors,
+    getValues,
     formState: { errors, isValid },
   } = useForm<KakaoSignupForm>({
     resolver: zodResolver(kakaoSignupSchema),
@@ -100,6 +101,8 @@ export default function KakaoSignupScreen() {
     }
     try {
       const available = await checkNicknameMutation.mutateAsync(nicknameValue);
+      // 응답을 기다리는 동안 닉네임을 바꿨으면 이전 닉네임의 결과이므로 무시한다.
+      if (getValues("nickname").trim() !== nicknameValue) return;
       if (available) {
         clearErrors("nickname");
         setCheckedNickname(nicknameValue);
@@ -130,8 +133,11 @@ export default function KakaoSignupScreen() {
       router.replace("/map");
     } catch (error) {
       if (error instanceof ApiHttpError && error.status === 409) {
-        setError("nickname", { message: "이미 사용 중인 닉네임이에요." });
         setCheckedNickname(null);
+        // 가입 요청 중에 닉네임을 바꿨으면 새 닉네임에 오류를 표시하지 않는다.
+        if (getValues("nickname").trim() === values.nickname.trim()) {
+          setError("nickname", { message: "이미 사용 중인 닉네임이에요." });
+        }
         return;
       }
       if (error instanceof ApiHttpError && error.status === 403) {
