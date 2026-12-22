@@ -41,6 +41,10 @@ export default function RootLayout() {
                 name="(auth)/signup"
                 options={{ headerShown: false }}
               />
+              <Stack.Screen
+                name="(auth)/kakao-signup"
+                options={{ headerShown: false }}
+              />
 
               <Stack.Screen
                 name="review/[placeId]/result"
