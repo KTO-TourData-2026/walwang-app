@@ -11,14 +11,16 @@ src/api/
   endpoints.ts     도메인별 엔드포인트 상수 · path 함수
   query-client.ts  React Query 전역 QueryClient (app/_layout에서 주입)
   query-keys.ts    도메인별 쿼리 키 팩토리
-  http-error.ts    공통 ApiHttpError + axios 에러 정규화
+  http-error.ts    공통 ApiHttpError + axios 에러 정규화 + 사용자용 문구(toUserMessage)
+  mappers.ts       여러 도메인이 함께 쓰는 값 변환(mapCategory · toSizeKey · toServerSize)
   user.ts          도메인별 단일 호출 함수(예시) — store/review/course는 이 파일을 본떠 추가
 src/types/         Request/Response 타입(백엔드 합의 스펙) — api 함수가 재사용
-src/hooks/         화면 단 react-query 훅(useXxxQuery / useXxxMutation)
+src/hooks/<domain>/  화면 단 react-query 훅(useXxxQuery / useXxxMutation)
+                   호출하는 API 파일과 같은 이름의 폴더(user · store · review · course)
 src/mocks/         연동되면 도메인별로 삭제
 ```
 
-레이어: **컴포넌트 → 훅(`src/hooks`) → 도메인 함수(`src/api/<domain>.ts`) → `apiClient`**.
+레이어: **컴포넌트 → 훅(`src/hooks/<domain>`) → 도메인 함수(`src/api/<domain>.ts`) → `apiClient`**.
 컴포넌트는 `apiClient`를 직접 부르지 않는다.
 
 ## 요청/응답 흐름
@@ -39,6 +41,7 @@ src/mocks/         연동되면 도메인별로 삭제
 
 - 모든 응답 에러는 응답 인터셉터에서 `ApiHttpError`(`status` · `message` · `data`)로 정규화된다.
 - 화면/훅은 이 타입만 보고 상태코드로 분기(400/401/403/…). 서버 메시지는 `message`에 담김.
+- Alert 등에 보여줄 문구는 `toUserMessage(error)`로 만든다.
 
 ## 쿼리 키 · 캐시
 
@@ -48,6 +51,7 @@ src/mocks/         연동되면 도메인별로 삭제
 
 ## 매핑 규칙 (프론트 기준 — 서버 불일치는 경계에서 흡수)
 
+- 두 도메인 이상이 쓰는 변환은 `mappers.ts`에, 한 도메인만 쓰는 변환은 `<domain>.ts`에 둔다.
 - snake_case → camelCase (`store_name→name`, `review_count→reviewCount`, `totalDuration→totalTime`, `courseId→id`)
 - enum: `LARGE/SMALL_MEDIUM → large/smallMedium`, `PARK/CAFE/… → park/cafe/…`
 - 좌표: `geog { lat, lng } → { latitude, longitude }`
@@ -59,7 +63,7 @@ src/mocks/         연동되면 도메인별로 삭제
 1. `endpoints.ts`에 경로 추가(필요 시).
 2. `src/types`에 Request/Response 타입 확인·보강.
 3. `src/api/<domain>.ts`에 단일 호출 함수 + 매핑 작성.
-4. `queryKeys`에 키 추가 → `src/hooks`에 훅 작성.
+4. `queryKeys`에 키 추가 → `src/hooks/<domain>/`에 훅 작성.
 5. 화면의 목 호출을 훅으로 교체 → 해당 `src/mocks` 파일 삭제.
 
 ## ✅ 백엔드 확인 완료 (#19)
