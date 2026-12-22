@@ -12,3 +12,5 @@ export const SIZE_LABEL: Record<SizeKey, string> = {
   smallMedium: "소·중형견",
   large: "대형견",
 };
+
+export const SIZE_ORDER: SizeKey[] = ["smallMedium", "large"];

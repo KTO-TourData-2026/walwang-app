@@ -31,3 +31,9 @@ export function toApiHttpError(error: unknown): ApiHttpError {
   }
   return new ApiHttpError(0, "알 수 없는 오류가 발생했어요.");
 }
+
+export function toUserMessage(error: unknown): string {
+  return error instanceof ApiHttpError
+    ? error.message
+    : "네트워크 상태를 확인한 뒤 다시 시도해주세요.";
+}
