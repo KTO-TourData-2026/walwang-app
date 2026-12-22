@@ -51,7 +51,7 @@
 src/
   api/          API 클라이언트 (axios 인스턴스, 인터셉터)
   app/          expo-router 라우트 (= 화면)
-    (auth)/       login, signup                → S-02, S-03
+    (auth)/       login, kakao-signup          → S-02, S-03  (signup은 이메일 가입용, 12/24부터 미사용)
     (main)/       map(지도), saved, my         → S-04, S-15, S-16  (+ _layout: 하단 탭)
     recommend/    keywords, result             → S-10, S-11
     review/[placeId]/  receipt, photo, form, done → S-06, S-07, S-08, S-09

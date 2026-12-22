@@ -1,8 +1,8 @@
 {
+  "editor.formatOnSave": false,
+  "files.eol": "\n",
   "editor.codeActionsOnSave": {
-    "source.fixAll": "explicit",
-    "source.organizeImports": "explicit",
-    "source.sortMembers": "explicit"
+    "source.fixAll.eslint": "explicit"
   },
   "cSpell.words": ["codegen", "prebuild", "Pressable", "Pretendard", "Walwang"]
 }

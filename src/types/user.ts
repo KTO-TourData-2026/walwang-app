@@ -47,6 +47,26 @@ export interface UserSignUpRequest {
   verificationToken: string;
 }
 
+// 카카오 로그인 요청(명세 11.18 POST /user/oauth/kakao).
+export interface KakaoLoginRequest {
+  kakaoAccessToken: string;
+}
+
+export interface KakaoLoginResponse {
+  result: "LOGIN" | "SIGNUP_REQUIRED";
+  refreshToken?: string;
+  signupToken?: string;
+}
+
+export interface KakaoSignUpRequest {
+  signupToken: string;
+  nickname: string;
+  agreements: AgreementRequest[];
+}
+
+export type KakaoLoginResult =
+  { result: "LOGIN" } | { result: "SIGNUP_REQUIRED"; signupToken: string };
+
 // 프로필 수정 요청(swagger UserPatchRequest). nickname은 항상 필수(비번만 바꿔도 함께 보낸다).
 // 비밀번호 변경 시에만 pastPassword+newPassword를 넣는다(newPassword 8~64).
 export interface UserPatchRequest {
