@@ -1,8 +1,9 @@
 import { apiClient } from "@/api/client";
 import { getDemoMode } from "@/api/demo";
 import { API_ENDPOINTS } from "@/api/endpoints";
+import { mapCategory, toServerSize, toSizeKey } from "@/api/mappers";
 import type { CourseStoreResponse } from "@/types/course";
-import type { Category, PlaceStatus, Place, SizeKey } from "@/types/place";
+import type { PlaceStatus, Place, SizeKey } from "@/types/place";
 import type { Review, ReviewResponse } from "@/types/review";
 import type {
   ServerStatus,
@@ -15,44 +16,11 @@ import type {
 
 // store 도메인 단일 호출 함수. 서버 원본을 이 파일(경계)에서 앱 타입으로 매핑한다.
 
-// 서버 store type(문자열)을 앱 Category로 접는다. swagger에 enum이 없어
-// api-architecture.md 규약(PARK/CAFE/… → park/cafe/…)을 따른다.
-const TYPE_TO_CATEGORY: Record<string, Category> = {
-  PARK: "park",
-  CAFE: "cafe",
-  RESTAURANT: "restaurant",
-  SHOPPING: "shopping",
-  // 코스 nearby 전용 타입
-  FESTIVAL: "festival",
-  ATTRACTION: "attraction",
-};
-
-// 이미 경고한 type은 다시 안 찍는다(가게 수백 개면 같은 경고가 도배됨).
-const warnedTypes = new Set<string>();
-
-// 서버 store type → 앱 Category. review 도메인(마이 리뷰)에서도 재사용한다.
-export function mapCategory(type: string | null | undefined): Category {
-  const key = type?.toUpperCase?.() ?? "";
-  const category = TYPE_TO_CATEGORY[key];
-  if (category) {
-    return category;
-  }
-  if (__DEV__ && !warnedTypes.has(key)) {
-    warnedTypes.add(key);
-    console.warn(`[store] 알 수 없는 type "${type}" → cafe 폴백`);
-  }
-  return "cafe";
-}
-
 const STATUS_MAP: Record<ServerStatus, PlaceStatus> = {
   POSSIBLE: "allowed",
   IMPOSSIBLE: "denied",
   UNKNOWN: "unknown",
 };
-
-function sizeKeyOf(size: SizeStatusResponse["size"]): SizeKey {
-  return size === "SMALL_MEDIUM" ? "smallMedium" : "large";
-}
 
 // 크기별 상태 배열 → Record. 빠진 크기는 미확인(unknown)으로 채운다.
 function foldSizeStatus(
@@ -63,7 +31,7 @@ function foldSizeStatus(
     large: "unknown",
   };
   for (const item of list ?? []) {
-    result[sizeKeyOf(item.size)] = STATUS_MAP[item.status] ?? "unknown";
+    result[toSizeKey(item.size)] = STATUS_MAP[item.status] ?? "unknown";
   }
   return result;
 }
@@ -74,7 +42,7 @@ function foldSizeCounts(list: SizeStatusResponse[] | undefined): SizeCounts {
     large: { possible: 0, impossible: 0 },
   };
   for (const item of list ?? []) {
-    result[sizeKeyOf(item.size)] = {
+    result[toSizeKey(item.size)] = {
       possible: item.possibleCount ?? 0,
       impossible: item.impossibleCount ?? 0,
     };
@@ -181,7 +149,7 @@ function mapReview(res: ReviewResponse, storeId: string): Review {
     placeId: storeId,
     nickname: res.nickname,
     dogAllowed: res.dogAllowed,
-    dogSize: res.dogSize === "SMALL_MEDIUM" ? "smallMedium" : "large",
+    dogSize: toSizeKey(res.dogSize),
     photoUrl: res.photoUrl ?? null,
     thumbnailUrl: res.thumbnailUrl ?? null,
     content: res.content ?? null,
@@ -221,7 +189,7 @@ export async function getAlternativeStores(
     API_ENDPOINTS.store.alternatives(storeId),
     {
       params: {
-        size: size === "smallMedium" ? "SMALL_MEDIUM" : "LARGE",
+        size: toServerSize(size),
         demo: getDemoMode(),
       },
     },
