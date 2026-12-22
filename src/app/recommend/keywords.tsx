@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StartPointField } from "@/components/recommend/start-point-field";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { SelectChip } from "@/components/ui/select-chip";
 import {
@@ -18,12 +19,10 @@ import {
   PURPOSE_ORDER,
 } from "@/constants/course";
 import { HASHTAGS } from "@/constants/hashtags";
-import { SIZE_LABEL } from "@/constants/status";
+import { SIZE_LABEL, SIZE_ORDER } from "@/constants/status";
 import { Palette, Radius, Spacing } from "@/constants/theme";
 import type { CourseDuration, CoursePurpose, StartPoint } from "@/types/course";
 import type { SizeKey } from "@/types/place";
-
-const SIZE_ORDER: SizeKey[] = ["smallMedium", "large"];
 
 const KEYWORD_HASHTAGS: readonly string[] = HASHTAGS;
 
@@ -85,15 +84,15 @@ export default function KeywordsScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <Field title="출발 위치" required>
+        <FormField title="출발 위치" required>
           <StartPointField
             value={start}
             onChange={setStart}
             onClear={() => setStart(null)}
           />
-        </Field>
+        </FormField>
 
-        <Field title="크기" required>
+        <FormField title="크기" required>
           <View style={styles.chipRow}>
             {SIZE_ORDER.map((value) => (
               <SelectChip
@@ -104,9 +103,9 @@ export default function KeywordsScreen() {
               />
             ))}
           </View>
-        </Field>
+        </FormField>
 
-        <Field title="목적" caption="복수 선택">
+        <FormField title="목적" caption="복수 선택">
           <View style={styles.chipRow}>
             {PURPOSE_ORDER.map((value) => (
               <SelectChip
@@ -117,9 +116,9 @@ export default function KeywordsScreen() {
               />
             ))}
           </View>
-        </Field>
+        </FormField>
 
-        <Field
+        <FormField
           title="시간"
           trailing={
             <Pressable
@@ -164,9 +163,9 @@ export default function KeywordsScreen() {
               </ThemedText>
             </View>
           ) : null}
-        </Field>
+        </FormField>
 
-        <Field
+        <FormField
           title="해시태그"
           caption={`복수 선택 · 최대 ${MAX_TAGS}개까지 선택 가능해요`}
         >
@@ -185,7 +184,7 @@ export default function KeywordsScreen() {
               );
             })}
           </View>
-        </Field>
+        </FormField>
       </ScrollView>
 
       <View
@@ -215,42 +214,6 @@ function renderWithMainNumbers(text: string): ReactNode[] {
   );
 }
 
-function Field({
-  title,
-  required,
-  caption,
-  trailing,
-  children,
-}: {
-  title: string;
-  required?: boolean;
-  caption?: string;
-  trailing?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <View style={styles.field}>
-      <View style={styles.fieldHeader}>
-        <ThemedText type="subtitle03" color={Palette.gray[700]}>
-          {title}
-          {required ? (
-            <ThemedText type="subtitle03" color={Palette.main[500]}>
-              {" *"}
-            </ThemedText>
-          ) : null}
-        </ThemedText>
-        {caption ? (
-          <ThemedText type="label05" color={Palette.gray[400]}>
-            {caption}
-          </ThemedText>
-        ) : null}
-        {trailing}
-      </View>
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: {
     flex: 1,
@@ -260,14 +223,6 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
     padding: Spacing.four,
     paddingBottom: Spacing.six,
-  },
-  field: {
-    gap: Spacing.three,
-  },
-  fieldHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.two,
   },
   chipRow: {
     flexDirection: "row",

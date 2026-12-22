@@ -16,11 +16,11 @@ import { LoadingView } from "@/components/ui/loading-view";
 import { PopoverMenu } from "@/components/ui/popover-menu";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Palette, Spacing } from "@/constants/theme";
-import { useDeleteCourseMutation } from "@/hooks/use-delete-course-mutation";
-import { useRenameCourseMutation } from "@/hooks/use-rename-course-mutation";
-import { useSavedCoursesQuery } from "@/hooks/use-saved-courses-query";
-import { useSavedStoresQuery } from "@/hooks/use-saved-stores-query";
-import { useToggleSavedStoreMutation } from "@/hooks/use-toggle-saved-store-mutation";
+import { useDeleteCourseMutation } from "@/hooks/course/use-delete-course-mutation";
+import { useRenameCourseMutation } from "@/hooks/course/use-rename-course-mutation";
+import { useSavedCoursesQuery } from "@/hooks/course/use-saved-courses-query";
+import { useSavedStoresQuery } from "@/hooks/store/use-saved-stores-query";
+import { useToggleSavedStoreMutation } from "@/hooks/store/use-toggle-saved-store-mutation";
 import type { SavedCoursePreview } from "@/types/course";
 import type { Place } from "@/types/place";
 

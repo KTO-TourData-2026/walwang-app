@@ -17,16 +17,17 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 
-import { ApiHttpError } from "@/api/http-error";
+import { ApiHttpError, toUserMessage } from "@/api/http-error";
+import { TermContentModal } from "@/components/legal/term-content-modal";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { TermContentModal } from "@/components/ui/term-content-modal";
 import { TextField } from "@/components/ui/text-field";
-import type { TermContentCode } from "@/constants/terms";
+import type { TermContentCode } from "@/constants/legal/terms";
 import { MaxContentWidth, Palette, Radius, Spacing } from "@/constants/theme";
-import { useCheckNicknameMutation } from "@/hooks/use-check-nickname-mutation";
-import { useKakaoSignUpMutation } from "@/hooks/use-kakao-signup-mutation";
+import { useCheckNicknameMutation } from "@/hooks/user/use-check-nickname-mutation";
+import { useKakaoSignUpMutation } from "@/hooks/user/use-kakao-signup-mutation";
+import { nicknameSchema } from "@/utils/validation";
 
 const AGREEMENTS = [
   { code: "TERMS_OF_SERVICE", label: "(필수) 이용약관 동의", more: true },
@@ -37,22 +38,12 @@ const AGREEMENTS = [
 type AgreementCode = (typeof AGREEMENTS)[number]["code"];
 
 const kakaoSignupSchema = z.object({
-  nickname: z
-    .string()
-    .trim()
-    .min(2, "닉네임은 2~10자로 입력해주세요.")
-    .max(10, "닉네임은 2~10자로 입력해주세요."),
+  nickname: nicknameSchema,
 });
 
 type KakaoSignupForm = z.infer<typeof kakaoSignupSchema>;
 
 const LOGO = require("@/assets/images/logo.png");
-
-function errorMessage(error: unknown): string {
-  return error instanceof ApiHttpError
-    ? error.message
-    : "네트워크 상태를 확인한 뒤 다시 시도해주세요.";
-}
 
 export default function KakaoSignupScreen() {
   const router = useRouter();
@@ -111,7 +102,7 @@ export default function KakaoSignupScreen() {
         setCheckedNickname(null);
       }
     } catch (error) {
-      Alert.alert("확인 실패", errorMessage(error));
+      Alert.alert("확인 실패", toUserMessage(error));
     }
   };
 
@@ -148,7 +139,7 @@ export default function KakaoSignupScreen() {
         );
         return;
       }
-      Alert.alert("회원가입 실패", errorMessage(error));
+      Alert.alert("회원가입 실패", toUserMessage(error));
     }
   });
 

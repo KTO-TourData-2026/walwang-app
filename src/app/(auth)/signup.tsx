@@ -18,17 +18,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 
 import { ApiHttpError } from "@/api/http-error";
+import { TermContentModal } from "@/components/legal/term-content-modal";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { TermContentModal } from "@/components/ui/term-content-modal";
 import { TextField } from "@/components/ui/text-field";
-import type { TermContentCode } from "@/constants/terms";
+import type { TermContentCode } from "@/constants/legal/terms";
 import { MaxContentWidth, Palette, Radius, Spacing } from "@/constants/theme";
-import { useCheckNicknameMutation } from "@/hooks/use-check-nickname-mutation";
-import { useConfirmEmailVerificationMutation } from "@/hooks/use-confirm-email-verification-mutation";
-import { useSendEmailVerificationMutation } from "@/hooks/use-send-email-verification-mutation";
-import { useSignupMutation } from "@/hooks/use-signup-mutation";
+import { useCheckNicknameMutation } from "@/hooks/user/use-check-nickname-mutation";
+import { useConfirmEmailVerificationMutation } from "@/hooks/user/use-confirm-email-verification-mutation";
+import { useSendEmailVerificationMutation } from "@/hooks/user/use-send-email-verification-mutation";
+import { useSignupMutation } from "@/hooks/user/use-signup-mutation";
 
 const AGREEMENTS = [
   { code: "TERMS_OF_SERVICE", label: "(필수) 이용약관 동의", more: true },

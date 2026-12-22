@@ -2,16 +2,11 @@ import { useMemo, useState } from "react";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Footprints } from "lucide-react-native";
-import {
-  Modal,
-  ScrollView,
-  StyleSheet,
-  ToastAndroid,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, ToastAndroid, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import CourseMap from "@/components/recommend/course-map";
+import { CourseSavedModal } from "@/components/recommend/course-saved-modal";
 import { NearbyPlaceCard } from "@/components/recommend/nearby-place-card";
 import { WaypointListItem } from "@/components/recommend/waypoint-list-item";
 import { ThemedText } from "@/components/themed-text";
@@ -21,10 +16,10 @@ import { LoadingView } from "@/components/ui/loading-view";
 import { DURATION_LABEL, PURPOSE_LABEL } from "@/constants/course";
 import { SIZE_LABEL } from "@/constants/status";
 import { Palette, Radius, Spacing } from "@/constants/theme";
-import { useCourseDetailQuery } from "@/hooks/use-course-detail-query";
-import { useRecommendCourseQuery } from "@/hooks/use-recommend-course-query";
-import { useSaveCourseMutation } from "@/hooks/use-save-course-mutation";
-import { useSavedCoursesQuery } from "@/hooks/use-saved-courses-query";
+import { useCourseDetailQuery } from "@/hooks/course/use-course-detail-query";
+import { useRecommendCourseQuery } from "@/hooks/course/use-recommend-course-query";
+import { useSaveCourseMutation } from "@/hooks/course/use-save-course-mutation";
+import { useSavedCoursesQuery } from "@/hooks/course/use-saved-courses-query";
 import {
   STARTING_POINT_ID,
   type Course,
@@ -313,42 +308,11 @@ export default function RecommendResultScreen() {
         </View>
       </View>
 
-      <Modal
+      <CourseSavedModal
         visible={savedModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSavedModalOpen(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <ThemedText type="subtitle01" color={Palette.gray[700]}>
-              저장 완료
-            </ThemedText>
-            <ThemedText
-              type="label03"
-              color={Palette.gray[500]}
-              style={styles.modalMessage}
-            >
-              코스 저장이 완료되었습니다!{"\n"}저장 탭에서 확인해 보세요
-            </ThemedText>
-
-            <View style={styles.modalActions}>
-              <Button
-                label="닫기"
-                variant="secondary"
-                onPress={() => setSavedModalOpen(false)}
-                style={styles.modalButton}
-              />
-              <Button
-                label="저장 탭 바로가기"
-                variant="primary"
-                onPress={goSavedTab}
-                style={styles.modalButton}
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setSavedModalOpen(false)}
+        onGoSaved={goSavedTab}
+      />
     </View>
   );
 }
@@ -451,38 +415,5 @@ const styles = StyleSheet.create({
   },
   footerButton: {
     flex: 1,
-  },
-  modalBackdrop: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: Spacing.four,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-  },
-  modalCard: {
-    width: "100%",
-    maxWidth: 340,
-    gap: Spacing.three,
-    paddingTop: Spacing.four,
-    paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.three,
-    borderRadius: Radius.large,
-    backgroundColor: Palette.background.base,
-    alignItems: "center",
-  },
-  modalMessage: {
-    textAlign: "center",
-  },
-  modalActions: {
-    flexDirection: "row",
-    gap: Spacing.two,
-    alignSelf: "stretch",
-    marginTop: Spacing.two,
-  },
-  modalButton: {
-    flex: 1,
-    minHeight: 48,
-    paddingVertical: 12,
-    paddingHorizontal: Spacing.one,
   },
 });

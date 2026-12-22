@@ -9,7 +9,7 @@ import { TermsModal } from "@/components/ui/terms-modal";
 import {
   OSS_LICENSES,
   type OssLicense,
-} from "@/constants/oss-licenses.generated";
+} from "@/constants/legal/oss-licenses.generated";
 import { MaxContentWidth, Palette, Spacing } from "@/constants/theme";
 
 /**

@@ -11,19 +11,19 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { TermContentModal } from "@/components/legal/term-content-modal";
 import { Passport } from "@/components/my/passport";
 import { ProfileSummaryCard } from "@/components/my/profile-summary-card";
 import { ThemedText } from "@/components/themed-text";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingView } from "@/components/ui/loading-view";
-import { TermContentModal } from "@/components/ui/term-content-modal";
 import { DATA_SOURCE_TITLE, DATA_SOURCES } from "@/constants/attribution";
-import type { TermContentCode } from "@/constants/terms";
+import type { TermContentCode } from "@/constants/legal/terms";
 import { BottomTabInset, Palette, Spacing } from "@/constants/theme";
-import { useDeleteAccountMutation } from "@/hooks/use-delete-account-mutation";
-import { useLogoutMutation } from "@/hooks/use-logout-mutation";
-import { useMyProfileQuery } from "@/hooks/use-my-profile-query";
-import { usePassportQuery } from "@/hooks/use-passport-query";
+import { useDeleteAccountMutation } from "@/hooks/user/use-delete-account-mutation";
+import { useLogoutMutation } from "@/hooks/user/use-logout-mutation";
+import { useMyProfileQuery } from "@/hooks/user/use-my-profile-query";
+import { usePassportQuery } from "@/hooks/user/use-passport-query";
 import type { PassportSummary } from "@/types/user";
 
 export default function MyScreen() {

@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { z } from "zod";
 
-import { ApiHttpError } from "@/api/http-error";
+import { ApiHttpError, toUserMessage } from "@/api/http-error";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -28,25 +28,16 @@ import {
   Palette,
   Spacing,
 } from "@/constants/theme";
-import { useCheckNicknameMutation } from "@/hooks/use-check-nickname-mutation";
-import { useMyProfileQuery } from "@/hooks/use-my-profile-query";
-import { useUpdateProfileMutation } from "@/hooks/use-update-profile-mutation";
-
-function errorMessage(error: unknown): string {
-  return error instanceof ApiHttpError
-    ? error.message
-    : "네트워크 상태를 확인한 뒤 다시 시도해주세요.";
-}
+import { useCheckNicknameMutation } from "@/hooks/user/use-check-nickname-mutation";
+import { useMyProfileQuery } from "@/hooks/user/use-my-profile-query";
+import { useUpdateProfileMutation } from "@/hooks/user/use-update-profile-mutation";
+import { nicknameSchema } from "@/utils/validation";
 
 // 비밀번호 3칸은 all-or-nothing — 하나라도 채우면 나머지도 검증한다(다 비면 비번 미변경).
 // 새 비밀번호는 swagger 제약(8~64)에 맞추고, 확인 일치까지 본다.
 const editProfileSchema = z
   .object({
-    nickname: z
-      .string()
-      .trim()
-      .min(2, "닉네임은 2~10자로 입력해주세요.")
-      .max(10, "닉네임은 2~10자로 입력해주세요."),
+    nickname: nicknameSchema,
     currentPassword: z.string(),
     newPassword: z.string(),
     newPasswordConfirm: z.string(),
@@ -171,7 +162,7 @@ function EditProfileFormView({ initialNickname }: { initialNickname: string }) {
         setCheckedNickname(null);
       }
     } catch (error) {
-      Alert.alert("확인 실패", errorMessage(error));
+      Alert.alert("확인 실패", toUserMessage(error));
     }
   };
 
@@ -211,7 +202,7 @@ function EditProfileFormView({ initialNickname }: { initialNickname: string }) {
           return;
         }
       }
-      Alert.alert("저장 실패", errorMessage(error));
+      Alert.alert("저장 실패", toUserMessage(error));
     }
   });
 

@@ -21,9 +21,9 @@ import { LoadingView } from "@/components/ui/loading-view";
 import { PopoverMenu, type MenuAnchor } from "@/components/ui/popover-menu";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { Palette, Spacing } from "@/constants/theme";
-import { useDeleteReviewMutation } from "@/hooks/use-delete-review-mutation";
-import { useMyProfileQuery } from "@/hooks/use-my-profile-query";
-import { useMyReviewsQuery } from "@/hooks/use-my-reviews-query";
+import { useDeleteReviewMutation } from "@/hooks/review/use-delete-review-mutation";
+import { useMyReviewsQuery } from "@/hooks/review/use-my-reviews-query";
+import { useMyProfileQuery } from "@/hooks/user/use-my-profile-query";
 import type { MyReview } from "@/types/review";
 import type { UserSummary } from "@/types/user";
 

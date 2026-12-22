@@ -1,10 +1,9 @@
 import { FlatList, StyleSheet, View } from "react-native";
 
+import { PlaceListItem } from "@/components/place/place-list-item";
 import { ThemedText } from "@/components/themed-text";
 import { Palette, Spacing } from "@/constants/theme";
 import type { Place } from "@/types/place";
-
-import { PlaceListItem } from "./place-list-item";
 
 // 한 항목 대략 높이(패딩 32 + 이름 19 + gap 4 + 메타 17). 3개까지만 보이고 넘치면 스크롤.
 const ITEM_HEIGHT = 72;

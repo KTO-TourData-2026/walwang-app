@@ -2,7 +2,7 @@
 //
 // package.json의 "dependencies"(우리가 직접 선택해 앱에 싣는 라이브러리)만 대상으로,
 // node_modules에서 각 패키지의 버전·라이선스 종류·라이선스 전문을 뽑아
-// src/constants/oss-licenses.generated.ts 로 출력한다.
+// src/constants/legal/oss-licenses.generated.ts 로 출력한다.
 //
 // 수기 관리는 하지 않는다 — 의존성이 바뀌면 `npm run licenses:generate`로 다시 돌린다.
 // devDependencies(빌드 도구)는 앱에 번들되지 않으므로 제외한다.
@@ -13,7 +13,13 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const NODE_MODULES = join(ROOT, "node_modules");
-const OUT_FILE = join(ROOT, "src", "constants", "oss-licenses.generated.ts");
+const OUT_FILE = join(
+  ROOT,
+  "src",
+  "constants",
+  "legal",
+  "oss-licenses.generated.ts",
+);
 
 // LICENSE 계열 파일명(대소문자·확장자 무관). README는 제외한다.
 const LICENSE_FILE_RE = /^licen[sc]e(-|_|\.|$)/i;

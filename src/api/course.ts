@@ -1,7 +1,7 @@
 import { apiClient } from "@/api/client";
 import { getDemoMode } from "@/api/demo";
 import { API_ENDPOINTS } from "@/api/endpoints";
-import { mapCategory } from "@/api/store";
+import { mapCategory, toServerSize, toSizeKey } from "@/api/mappers";
 import {
   STARTING_POINT_ID,
   type Coordinate,
@@ -24,17 +24,6 @@ import {
   type ServerDuration,
   type ServerPurpose,
 } from "@/types/course";
-import type { SizeKey } from "@/types/place";
-import type { ServerSize } from "@/types/store";
-
-const SIZE_TO_SERVER: Record<SizeKey, ServerSize> = {
-  smallMedium: "SMALL_MEDIUM",
-  large: "LARGE",
-};
-
-function sizeFromServer(size: ServerSize): SizeKey {
-  return size === "SMALL_MEDIUM" ? "smallMedium" : "large";
-}
 
 const PURPOSE_TO_SERVER: Record<CoursePurpose, ServerPurpose> = {
   walk: "WALK",
@@ -135,7 +124,7 @@ function mapCourse(res: CourseResponse): Course {
     id: String(res.id),
     title: res.title,
     description: res.description ?? null,
-    size: sizeFromServer(res.dogSize),
+    size: toSizeKey(res.dogSize),
     purposes: (res.purposes ?? [])
       .map((purpose) => PURPOSE_FROM_SERVER[purpose])
       .filter((purpose): purpose is CoursePurpose => Boolean(purpose)),
@@ -161,7 +150,7 @@ function mapSavedCourse(res: SavedCourseSummaryResponse): SavedCoursePreview {
   return {
     id: String(res.courseId),
     title: res.title,
-    size: sizeFromServer(res.dogSize),
+    size: toSizeKey(res.dogSize),
     storeCount: res.storeCount ?? res.storeNames?.length ?? 0,
     storeNames: res.storeNames ?? [],
     totalDistance: res.totalDistance ?? 0,
@@ -174,7 +163,7 @@ function toRecommendBody(
   request: CourseRecommendRequest,
 ): CourseRecommendRequestBody {
   return {
-    dogSize: SIZE_TO_SERVER[request.size],
+    dogSize: toServerSize(request.size),
     purposes: request.purposes.map((purpose) => PURPOSE_TO_SERVER[purpose]),
     duration: DURATION_TO_SERVER[request.duration],
     lat: request.start.latitude,
@@ -186,7 +175,7 @@ function toRecommendBody(
 function toSaveBody(course: Course): CourseSaveRequestBody {
   return {
     title: course.title,
-    dogSize: SIZE_TO_SERVER[course.size],
+    dogSize: toServerSize(course.size),
     purposes: course.purposes.map((purpose) => PURPOSE_TO_SERVER[purpose]),
     duration: DURATION_TO_SERVER[course.duration],
     ...(course.description ? { description: course.description } : {}),
