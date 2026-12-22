@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
 import { useRouter } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
 import {
   Alert,
   Pressable,
@@ -202,43 +201,59 @@ export default function MyScreen() {
             ))}
           </View>
 
-          <Pressable
-            onPress={() => router.push("/my/licenses")}
-            hitSlop={8}
-            accessibilityRole="button"
-            style={styles.licenseLink}
-          >
-            <ThemedText type="label05" color={Palette.gray[500]}>
-              오픈소스 라이선스
-            </ThemedText>
-            <ChevronRight size={16} color={Palette.gray[400]} strokeWidth={2} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => setTermModal("PRIVACY_POLICY")}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="개인정보 처리방침 보기"
-            style={styles.licenseLink}
-          >
-            <ThemedText type="subtitle05" color={Palette.gray[500]}>
-              개인정보 처리방침
-            </ThemedText>
-            <ChevronRight size={16} color={Palette.gray[400]} strokeWidth={2} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push("/policy-notice")}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="이용약관·개인정보 처리방침 개정 안내 보기"
-            style={styles.licenseLink}
-          >
-            <ThemedText type="subtitle05" color={Palette.gray[500]}>
-              이용약관·개인정보 처리방침 개정 안내
-            </ThemedText>
-            <ChevronRight size={16} color={Palette.gray[400]} strokeWidth={2} />
-          </Pressable>
+          {/* 좁은 화면·큰 글꼴에서도 줄바꿈 없이 한 줄을 유지하도록, 폭이 모자라면 글자를 줄인다. */}
+          <View style={styles.footerLinks}>
+            <Pressable
+              onPress={() => router.push("/my/licenses")}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={styles.footerLink}
+            >
+              <ThemedText
+                type="label05"
+                color={Palette.gray[500]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                오픈소스 라이선스
+              </ThemedText>
+            </Pressable>
+            <View style={styles.accountActionsDivider} />
+            <Pressable
+              onPress={() => setTermModal("TERMS_OF_SERVICE")}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="이용약관 보기"
+              style={styles.footerLink}
+            >
+              <ThemedText
+                type="label05"
+                color={Palette.gray[500]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                이용약관
+              </ThemedText>
+            </Pressable>
+            <View style={styles.accountActionsDivider} />
+            <Pressable
+              onPress={() => setTermModal("PRIVACY_POLICY")}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="개인정보 처리방침 보기"
+              style={styles.footerLink}
+            >
+              <ThemedText
+                type="subtitle05"
+                color={Palette.gray[500]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={styles.policyLinkText}
+              >
+                개인정보 처리방침
+              </ThemedText>
+            </Pressable>
+          </View>
         </View>
       </ScrollView>
 
@@ -295,10 +310,18 @@ const styles = StyleSheet.create({
   footerSources: {
     gap: Spacing.half,
   },
-  licenseLink: {
+  footerLinks: {
     flexDirection: "row",
+    flexWrap: "nowrap",
     alignItems: "center",
-    gap: Spacing.half,
-    marginTop: Spacing.one,
+    justifyContent: "center",
+    gap: Spacing.three,
+    marginTop: Spacing.three,
+  },
+  footerLink: {
+    flexShrink: 1,
+  },
+  policyLinkText: {
+    textDecorationLine: "underline",
   },
 });
