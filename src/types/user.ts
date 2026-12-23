@@ -19,6 +19,9 @@ export interface UserSummary {
   loginType: LoginType;
   /** 카카오로 가입한 회원도 true다. */
   kakaoLinked: boolean;
+  friendCount: number;
+  hasUnreadFriendRequest: boolean;
+  friendCode: string | null;
 }
 
 export interface UserLoginRequest {
@@ -112,6 +115,9 @@ export interface UserProfileResponse {
   kakaoLinked: boolean;
   profileImageUrl?: string | null;
   profileVisibility?: ProfileVisibility;
+  friendCount?: number;
+  hasUnreadFriendRequest?: boolean;
+  friendCode?: string | null;
 }
 
 // 도장 생성 상태(swagger PassportStatus enum). READY=stampUrl 렌더,

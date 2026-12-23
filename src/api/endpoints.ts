@@ -32,6 +32,17 @@ export const API_ENDPOINTS = {
     reviews: (userId: string) => `/users/${userId}/reviews`,
     passport: (userId: string) => `/users/${userId}/passport`,
   },
+  friend: {
+    list: "/friends",
+    detail: (userId: string) => `/friends/${userId}`, // DELETE 친구 삭제
+    requests: "/friends/requests", // GET 목록(box) · POST 요청
+    request: (requestId: string) => `/friends/requests/${requestId}`, // DELETE 거절·취소
+    accept: (requestId: string) => `/friends/requests/${requestId}/accept`,
+    byCode: (friendCode: string) =>
+      `/users/by-friend-code/${encodeURIComponent(friendCode)}`,
+    block: (userId: string) => `/users/${userId}/block`, // POST 차단 · DELETE 해제
+    blocks: "/user/me/blocks",
+  },
   store: {
     list: "/stores",
     search: "/stores/search",
