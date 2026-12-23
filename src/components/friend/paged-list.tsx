@@ -8,6 +8,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { RowButton } from "@/components/friend/row-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingView } from "@/components/ui/loading-view";
@@ -57,7 +58,11 @@ export function PagedList<T>({
       showsVerticalScrollIndicator={false}
       onEndReachedThreshold={0.4}
       onEndReached={() => {
-        if (query.hasNextPage && !query.isFetching) {
+        if (
+          query.hasNextPage &&
+          !query.isFetching &&
+          !query.isFetchNextPageError
+        ) {
           void query.fetchNextPage();
         }
       }}
@@ -74,6 +79,15 @@ export function PagedList<T>({
             color={Palette.main[500]}
             style={styles.footerLoader}
           />
+        ) : query.isFetchNextPageError ? (
+          <View style={styles.footerRetry}>
+            <RowButton
+              label="다시 시도"
+              variant="secondary"
+              onPress={() => void query.fetchNextPage()}
+              disabled={query.isFetching}
+            />
+          </View>
         ) : null
       }
     />
@@ -94,6 +108,10 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.border.disabled,
   },
   footerLoader: {
+    paddingVertical: Spacing.four,
+  },
+  footerRetry: {
+    alignItems: "center",
     paddingVertical: Spacing.four,
   },
 });

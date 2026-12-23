@@ -7,11 +7,12 @@ export function useBlockUserMutation(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => blockUser(userId),
-    onSuccess: () => {
-      // 바로 조회하면 이전 화면으로 돌아가기 전에 404 안내가 보이므로 다음 진입 때 조회한다.
+    // 응답을 받지 못해도 서버에서는 차단됐을 수 있어 실패해도 다시 조회한다.
+    onSettled: (_data, error) => {
+      // 성공했을 때 바로 조회하면 이전 화면으로 돌아가기 전에 404 안내가 보인다.
       queryClient.invalidateQueries({
         queryKey: queryKeys.user.profile(userId),
-        refetchType: "none",
+        refetchType: error ? "active" : "none",
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.user.me() });
       queryClient.invalidateQueries({ queryKey: queryKeys.user.friends() });

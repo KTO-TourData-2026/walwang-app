@@ -11,6 +11,8 @@ export function useLogoutMutation() {
     mutationFn: logout,
     onSettled: () => {
       queryClient.removeQueries({ queryKey: queryKeys.user.all });
+      // 가게 리뷰는 계정의 차단 관계에 따라 달라진다.
+      queryClient.removeQueries({ queryKey: queryKeys.store.allReviews() });
     },
   });
 }

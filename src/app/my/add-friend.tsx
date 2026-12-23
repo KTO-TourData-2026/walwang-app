@@ -119,7 +119,13 @@ export default function AddFriendScreen() {
                   params: { userId: user.userId },
                 })
               }
-              onRelationChange={(relation) => setUser({ ...user, relation })}
+              onRelationChange={(relation) =>
+                setUser((current) =>
+                  current?.userId === user.userId
+                    ? { ...current, relation }
+                    : current,
+                )
+              }
               onConflict={(error) => {
                 if (hasStatus(error, 409)) {
                   find();
