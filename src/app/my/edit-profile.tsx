@@ -18,6 +18,8 @@ import { z } from "zod";
 import { ApiHttpError, toUserMessage } from "@/api/http-error";
 import { KakaoEmailSection } from "@/components/my/kakao-email-section";
 import { KakaoLinkSection } from "@/components/my/kakao-link-section";
+import { ProfilePhotoSection } from "@/components/my/profile-photo-section";
+import { ProfileVisibilitySection } from "@/components/my/profile-visibility-section";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -229,6 +231,8 @@ function EditProfileFormView({ profile }: { profile: UserSummary }) {
           onPress={Keyboard.dismiss}
           accessible={false}
         >
+          <ProfilePhotoSection url={profile.profileImageUrl} />
+
           <View style={styles.sectionHeading}>
             <ThemedText type="subtitle03" color={Palette.gray[700]}>
               닉네임 변경
@@ -359,6 +363,10 @@ function EditProfileFormView({ profile }: { profile: UserSummary }) {
             disabled={!canSubmit}
             style={styles.submit}
           />
+
+          <View style={styles.divider} />
+
+          <ProfileVisibilitySection visibility={profile.profileVisibility} />
 
           <View style={styles.divider} />
 
