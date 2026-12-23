@@ -52,7 +52,7 @@ src/
   api/          API 클라이언트 (axios 인스턴스, 인터셉터) + 도메인별 호출 함수
     mappers.ts    여러 도메인이 함께 쓰는 서버 ↔ 앱 값 변환 (크기·카테고리)
   app/          expo-router 라우트 (= 화면)
-    (auth)/       login, kakao-signup          → S-02, S-03  (signup은 이메일 가입용, 12/24부터 미사용)
+    (auth)/       login, kakao-signup, password-reset → S-02, S-03, S-20  (signup은 이메일 가입용, 12/24부터 미사용)
     (main)/       map(지도), saved, my         → S-04, S-15, S-16  (+ _layout: 하단 탭)
     recommend/    keywords, result             → S-10, S-11
     store/[placeId]/   index(가게 상세), reviews → S-05
