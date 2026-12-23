@@ -30,6 +30,10 @@ export const queryKeys = {
     friendRequests: (box: FriendRequestBox) =>
       ["user", "friendRequests", box] as const,
     blocks: () => ["user", "blocks"] as const,
+    profilePassportDetail: (id: string, passportId: string) =>
+      ["user", "profile", id, "passport", "detail", passportId] as const,
+    passportComments: (passportId: string) =>
+      ["user", "passportComments", passportId] as const,
     myReviews: (page?: number) => ["user", "reviews", page] as const,
   },
   store: {

@@ -1,5 +1,9 @@
 import type { MyReviewResponse } from "@/types/review";
-import type { PassportSummaryResponse } from "@/types/user";
+import type {
+  PassportDetailResponse,
+  PassportStamp,
+  PassportSummaryResponse,
+} from "@/types/user";
 
 export type UserRelation = "ME" | "FRIEND" | "REQUESTED" | "RECEIVED" | "NONE";
 
@@ -26,3 +30,10 @@ export type PublicReviewResponse = Omit<MyReviewResponse, "photoUrl">;
 export type PublicReviewSliceResponse = SliceResponse<PublicReviewResponse>;
 export type PublicPassportSliceResponse =
   SliceResponse<PassportSummaryResponse>;
+
+export type PublicPassportDetailResponse = Omit<
+  PassportDetailResponse,
+  "reviewId" | "diaryUpdatedAt"
+> & { liked: boolean };
+
+export type PublicPassportStamp = PassportStamp & { liked: boolean };

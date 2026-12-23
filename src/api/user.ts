@@ -262,6 +262,24 @@ export function mapPassportSummary(
     stampUrl: item.stampUrl ?? null,
     status: PASSPORT_STATUS_MAP[item.status] ?? "pending",
     createdAt: item.createdAt,
+    hasDiary: item.hasDiary,
+  };
+}
+
+export function mapPassportDetail(
+  data: Omit<PassportDetailResponse, "reviewId" | "diaryUpdatedAt">,
+): PassportStamp {
+  return {
+    id: String(data.id),
+    storeId: String(data.storeId),
+    storeName: data.storeName,
+    stampUrl: data.stampUrl ?? null,
+    status: PASSPORT_STATUS_MAP[data.status] ?? "pending",
+    photoUrl: data.photoUrl ?? null,
+    createdAt: data.createdAt,
+    diary: data.diary ?? null,
+    commentCount: data.commentCount,
+    likeCount: data.likeCount,
   };
 }
 
@@ -286,13 +304,19 @@ export async function getPassportDetail(
     API_ENDPOINTS.user.passportDetail(passportId),
     { params: { demo: getDemoMode() } },
   );
-  return {
-    id: String(data.id),
-    storeId: String(data.storeId),
-    storeName: data.storeName,
-    stampUrl: data.stampUrl ?? null,
-    status: PASSPORT_STATUS_MAP[data.status] ?? "pending",
-    photoUrl: data.photoUrl ?? null,
-    createdAt: data.createdAt,
-  };
+  return mapPassportDetail(data);
+}
+
+// 처음 쓰기와 수정이 같은 요청이다. 빈 글은 400.
+export async function saveDiary(
+  passportId: string,
+  content: string,
+): Promise<void> {
+  await apiClient.put(API_ENDPOINTS.user.passportDiary(passportId), {
+    content,
+  });
+}
+
+export async function deleteDiary(passportId: string): Promise<void> {
+  await apiClient.delete(API_ENDPOINTS.user.passportDiary(passportId));
 }
