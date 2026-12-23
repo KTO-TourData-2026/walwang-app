@@ -75,5 +75,5 @@ src/mocks/         연동되면 도메인별로 삭제
 - ✅ `GET /user/me` — `stampCount` 포함
 - ✅ 여권 preview(`GET /user/me/passport`) — 정상 배열(`id`·`stampUrl`·`status`·`createdAt`)
 - ✅ 토큰 재발급 `POST /user/reissue`
-- ✅ `DELETE /course/{courseId}` (단수 경로 실재)
+- ✅ 코스 삭제 `DELETE /courses/{courseId}` (기존 `/course/{courseId}`는 구버전 앱용으로 당분간 유지)
 - ✅ 상태 등급 — 서버 3단계(`POSSIBLE`/`IMPOSSIBLE`/`UNKNOWN`) → 앱 `allowed`/`denied`/`unknown`과 1:1(이름만 매핑, 5→3 접기 불필요)
