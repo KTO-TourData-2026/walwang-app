@@ -78,7 +78,21 @@ export function isRetryableError(error: unknown): boolean {
   return error instanceof NetworkError || isServerError(error);
 }
 
-export function toUserMessage(error: unknown): string {
+/** 상태 코드별 안내 문구. 기능마다 다르게 안내할 코드만 넣는다. */
+export type StatusMessages = Partial<Record<number, string>>;
+
+/** messages에 있는 상태 코드면 그 문구를, 없으면 prefix 뒤에 공통 문구를 붙여 돌려준다. */
+export function toUserMessage(
+  error: unknown,
+  messages: StatusMessages = {},
+  prefix = "",
+): string {
+  const custom =
+    error instanceof ApiHttpError ? messages[error.status] : undefined;
+  return custom ?? `${prefix}${commonMessage(error)}`;
+}
+
+function commonMessage(error: unknown): string {
   if (isServerError(error)) {
     return "일시적인 오류가 발생했어요. 잠시 후 다시 시도해주세요.";
   }

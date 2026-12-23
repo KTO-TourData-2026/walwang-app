@@ -4,7 +4,18 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Palette, Radius, Spacing } from "@/constants/theme";
 
-export type ReceiptFailure = "unreadable" | "mismatch";
+export type ReceiptFailure = "unreadable" | "mismatch" | "used";
+
+const RETAKE_TEXT = {
+  unreadable: {
+    title: "영수증을 읽지 못했어요",
+    description: "글씨가 잘 보이도록 다시 촬영해주세요",
+  },
+  used: {
+    title: "이미 사용한 영수증이에요",
+    description: "리뷰에 쓴 영수증은 다시 쓸 수 없어요",
+  },
+};
 
 export function ReceiptFailureModal({
   failure,
@@ -17,6 +28,8 @@ export function ReceiptFailureModal({
   onClose: () => void;
   onReselectStore: () => void;
 }) {
+  const retakeText = RETAKE_TEXT[failure === "used" ? "used" : "unreadable"];
+
   return (
     <Modal
       visible={failure !== null}
@@ -66,14 +79,14 @@ export function ReceiptFailureModal({
                 color={Palette.gray[700]}
                 style={styles.text}
               >
-                영수증을 읽지 못했어요
+                {retakeText.title}
               </ThemedText>
               <ThemedText
                 type="label04"
                 color={Palette.gray[400]}
                 style={styles.text}
               >
-                글씨가 잘 보이도록 다시 촬영해주세요
+                {retakeText.description}
               </ThemedText>
               <View style={styles.actions}>
                 <Button

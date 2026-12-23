@@ -1,12 +1,12 @@
 import { useRef } from "react";
 
 import { Heart } from "lucide-react-native";
-import { Pressable, StyleSheet, ToastAndroid, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { hasStatus } from "@/api/http-error";
 import { ThemedText } from "@/components/themed-text";
 import { Palette, Spacing } from "@/constants/theme";
 import { useToggleLikeMutation } from "@/hooks/passport/use-toggle-like-mutation";
+import { showErrorToast } from "@/utils/error-toast";
 
 /** 내 도장용. 서버가 내 도장에는 liked를 주지 않아 개수만 보여준다. */
 export function LikeCount({ count }: { count: number }) {
@@ -46,12 +46,10 @@ export function LikeButton({
     pendingRef.current = true;
     likeMutation.mutate(!liked, {
       onError: (error) =>
-        ToastAndroid.show(
-          hasStatus(error, 403) || hasStatus(error, 404)
-            ? "볼 수 없는 도장이에요"
-            : "좋아요를 반영하지 못했어요",
-          ToastAndroid.SHORT,
-        ),
+        showErrorToast(error, "좋아요를 반영하지 못했어요.", {
+          403: "볼 수 없는 도장이에요",
+          404: "볼 수 없는 도장이에요",
+        }),
       onSettled: () => {
         pendingRef.current = false;
       },

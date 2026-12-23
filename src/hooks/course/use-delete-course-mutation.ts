@@ -4,6 +4,7 @@ import { ToastAndroid } from "react-native";
 import { deleteCourse } from "@/api/course";
 import { queryKeys } from "@/api/query-keys";
 import type { SavedCoursePreview } from "@/types/course";
+import { showErrorToast } from "@/utils/error-toast";
 
 /**
  * 코스 삭제(`DELETE /courses/{id}`).
@@ -30,14 +31,14 @@ export function useDeleteCourseMutation() {
     onSuccess: () => {
       ToastAndroid.show("코스를 삭제했어요", ToastAndroid.SHORT);
     },
-    onError: (_error, _courseId, context) => {
+    onError: (error, _courseId, context) => {
       if (context?.previous) {
         queryClient.setQueryData(
           queryKeys.user.savedCourses(),
           context.previous,
         );
       }
-      ToastAndroid.show("삭제하지 못했어요", ToastAndroid.SHORT);
+      showErrorToast(error, "삭제하지 못했어요.");
     },
     onSettled: () => {
       queryClient.invalidateQueries({

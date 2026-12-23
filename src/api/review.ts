@@ -1,6 +1,6 @@
 import { File, Paths } from "expo-file-system";
 
-import { apiClient } from "@/api/client";
+import { apiClient, idempotencyHeader } from "@/api/client";
 import { getDemoMode } from "@/api/demo";
 import { API_ENDPOINTS } from "@/api/endpoints";
 import {
@@ -77,6 +77,9 @@ export async function reportReview(
   await apiClient.post(API_ENDPOINTS.review.reports(reviewId), body);
 }
 
+// 사진 업로드에 OCR·도장 생성까지 기다려서 기본 제한(10초)을 넘길 수 있다.
+const UPLOAD_TIMEOUT = 30_000;
+
 // 영수증 OCR 인증(`POST /reviews/receipt-verify`). 쿼리는 store_id(스네이크케이스 — 다른 API와 다름).
 // 통과 시 receiptToken을 발급하며, 리뷰 등록의 receiptToken으로 전달한다.
 export async function verifyReceipt(
@@ -92,6 +95,7 @@ export async function verifyReceipt(
     {
       params: { store_id: storeId, demo: getDemoMode() },
       headers: MULTIPART_HEADERS,
+      timeout: UPLOAD_TIMEOUT,
     },
   );
   return data;
@@ -111,6 +115,7 @@ export interface CreateReviewInput {
 // 리뷰 등록(`POST /reviews`). multipart: data(JSON 파트) + photo(파일 파트, 선택).
 export async function createReview(
   input: CreateReviewInput,
+  idempotencyKey: string,
 ): Promise<ReviewCreateResponse> {
   const tags = toServerTags(input.tags);
 
@@ -133,7 +138,11 @@ export async function createReview(
   const { data } = await apiClient.post<ReviewCreateResponse>(
     API_ENDPOINTS.review.base,
     form,
-    { params: { demo: getDemoMode() }, headers: MULTIPART_HEADERS },
+    {
+      params: { demo: getDemoMode() },
+      headers: { ...MULTIPART_HEADERS, ...idempotencyHeader(idempotencyKey) },
+      timeout: UPLOAD_TIMEOUT,
+    },
   );
   return data;
 }

@@ -26,6 +26,7 @@ import { useMyReviewsQuery } from "@/hooks/review/use-my-reviews-query";
 import { useMyProfileQuery } from "@/hooks/user/use-my-profile-query";
 import type { MyReview } from "@/types/review";
 import type { UserSummary } from "@/types/user";
+import { showErrorToast } from "@/utils/error-toast";
 
 type DeleteMenu = { anchor: MenuAnchor; reviewId: string };
 
@@ -82,8 +83,8 @@ export default function MyReviewsScreen() {
       {
         onSuccess: () =>
           ToastAndroid.show("리뷰를 삭제했어요", ToastAndroid.SHORT),
-        onError: () => {
-          ToastAndroid.show("삭제하지 못했어요", ToastAndroid.SHORT);
+        onError: (error) => {
+          showErrorToast(error, "삭제하지 못했어요.");
           if (previous) {
             queryClient.setQueryData(queryKeys.user.myReviews(), previous);
           }

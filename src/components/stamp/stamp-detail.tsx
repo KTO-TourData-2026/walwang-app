@@ -33,21 +33,9 @@ import { usePassportCommentsQuery } from "@/hooks/passport/use-passport-comments
 import { useReportCommentMutation } from "@/hooks/passport/use-report-comment-mutation";
 import type { PassportComment } from "@/types/passport";
 import type { PassportStamp } from "@/types/user";
+import { showErrorToast } from "@/utils/error-toast";
 
 type CommentMenu = { anchor: MenuAnchor; comment: PassportComment };
-
-function reportErrorMessage(error: unknown): string {
-  if (hasStatus(error, 404)) {
-    return "이미 삭제된 댓글이에요";
-  }
-  if (hasStatus(error, 409)) {
-    return "이미 신고한 댓글이에요";
-  }
-  if (hasStatus(error, 429)) {
-    return "신고를 너무 많이 했어요. 잠시 후 다시 시도해주세요.";
-  }
-  return "신고하지 못했어요";
-}
 
 /** 도장 상세 본문(내 도장·다른 사용자의 도장 공용). 일기·좋아요는 화면마다 달라 밖에서 넘긴다. */
 export function StampDetail({
@@ -122,12 +110,9 @@ export function StampDetail({
       onSuccess: () =>
         ToastAndroid.show("댓글을 삭제했어요", ToastAndroid.SHORT),
       onError: (error) =>
-        ToastAndroid.show(
-          hasStatus(error, 404)
-            ? "이미 삭제된 댓글이에요"
-            : "삭제하지 못했어요",
-          ToastAndroid.SHORT,
-        ),
+        showErrorToast(error, "삭제하지 못했어요.", {
+          404: "이미 삭제된 댓글이에요",
+        }),
       onSettled: onCommentsChange,
     });
 
@@ -155,7 +140,11 @@ export function StampDetail({
         onSuccess: () =>
           ToastAndroid.show("신고가 접수됐어요", ToastAndroid.SHORT),
         onError: (error) => {
-          ToastAndroid.show(reportErrorMessage(error), ToastAndroid.SHORT);
+          showErrorToast(error, "신고하지 못했어요.", {
+            404: "이미 삭제된 댓글이에요",
+            409: "이미 신고한 댓글이에요",
+            429: "신고를 너무 많이 했어요. 잠시 후 다시 시도해주세요.",
+          });
           if (hasStatus(error, 404)) {
             void commentsQuery.refetch();
             onCommentsChange();

@@ -1,4 +1,4 @@
-import { apiClient } from "@/api/client";
+import { apiClient, idempotencyHeader } from "@/api/client";
 import { API_ENDPOINTS } from "@/api/endpoints";
 import type { CommentResponse, PassportComment } from "@/types/passport";
 import type { SliceResponse } from "@/types/profile";
@@ -39,10 +39,13 @@ export async function getCommentsPage(
 export async function createComment(
   passportId: string,
   content: string,
+  idempotencyKey: string,
 ): Promise<void> {
-  await apiClient.post(API_ENDPOINTS.passport.comments(passportId), {
-    content,
-  });
+  await apiClient.post(
+    API_ENDPOINTS.passport.comments(passportId),
+    { content },
+    { headers: idempotencyHeader(idempotencyKey) },
+  );
 }
 
 export async function deleteComment(commentId: string): Promise<void> {

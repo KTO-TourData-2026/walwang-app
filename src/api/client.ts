@@ -59,6 +59,11 @@ apiClient.interceptors.request.use(async (config) => {
   return config;
 });
 
+/** 같은 요청이 두 번 처리되지 않게 하는 헤더. 리뷰·코스 저장·댓글·친구 요청만 지원한다. */
+export function idempotencyHeader(key: string) {
+  return { "Idempotency-Key": key };
+}
+
 let onSessionExpired: (() => void) | null = null;
 
 /** 세션이 만료돼 토큰을 지운 직후 한 번 호출된다. */

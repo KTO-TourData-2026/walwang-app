@@ -1,4 +1,4 @@
-import { apiClient } from "@/api/client";
+import { apiClient, idempotencyHeader } from "@/api/client";
 import { API_ENDPOINTS } from "@/api/endpoints";
 import type {
   BlockedUser,
@@ -53,10 +53,12 @@ export async function findUserByFriendCode(
 
 export async function sendFriendRequest(
   targetUserId: string,
+  idempotencyKey: string,
 ): Promise<FriendRequestResult> {
   const { data } = await apiClient.post<FriendRequestResult>(
     API_ENDPOINTS.friend.requests,
     { targetUserId },
+    { headers: idempotencyHeader(idempotencyKey) },
   );
   return data;
 }

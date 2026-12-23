@@ -1,13 +1,9 @@
 import { useState } from "react";
 
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  ToastAndroid,
-  View,
-} from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import { hasStatus } from "@/api/http-error";
 import { CameraCapture } from "@/components/review/camera-capture";
 import { ReceiptDemoTutorial } from "@/components/review/receipt-demo-tutorial";
 import {
@@ -22,6 +18,7 @@ import { useStoreDetailQuery } from "@/hooks/store/use-store-detail-query";
 import { useDemoMode } from "@/stores/demo-mode";
 import { useReviewDraft } from "@/stores/review-draft";
 import type { ReceiptVerifyResponse } from "@/types/review";
+import { showErrorToast } from "@/utils/error-toast";
 
 const SAMPLE_RECEIPT_URI = "https://picsum.photos/seed/walwang-receipt/600/900";
 
@@ -31,6 +28,8 @@ export default function ReceiptScreen() {
   const router = useRouter();
 
   const isDemo = useDemoMode((state) => state.isDemo);
+  // 등록 중 토큰이 만료되면 입력 화면이 인증을 초기화하고 이 화면으로 돌려보낸다.
+  const receiptVerified = useReviewDraft((state) => state.receipt.verified);
   const setReceipt = useReviewDraft((state) => state.setReceipt);
   const resetReceipt = useReviewDraft((state) => state.resetReceipt);
   const verifyMutation = useVerifyReceiptMutation();
@@ -54,9 +53,10 @@ export default function ReceiptScreen() {
       return;
     }
 
-    // 실패 분기는 상호명(matchedName) 유무로 판정 — 읽었는데 다르면 불일치, 못 읽으면 판독실패.
     resetReceipt();
-    if (result.matchedName) {
+    if (result.reason === "ALREADY_USED") {
+      setFailure("used");
+    } else if (result.reason === "NAME_MISMATCH" || result.matchedName) {
       setMismatchName(result.matchedName);
       setFailure("mismatch");
     } else {
@@ -72,11 +72,16 @@ export default function ReceiptScreen() {
       { storeId: placeId, imageUri },
       {
         onSuccess: (result) => applyResult(result, imageUri),
-        onError: () =>
-          ToastAndroid.show(
-            "영수증 인증에 실패했어요. 다시 시도해주세요.",
-            ToastAndroid.SHORT,
-          ),
+        onError: (error) => {
+          if (hasStatus(error, 422)) {
+            resetReceipt();
+            setFailure("unreadable");
+            return;
+          }
+          showErrorToast(error, "영수증을 인증하지 못했어요.", {
+            429: "영수증 인증을 너무 많이 시도했어요. 잠시 후 다시 시도해주세요.",
+          });
+        },
       },
     );
   };
@@ -101,7 +106,7 @@ export default function ReceiptScreen() {
     router.navigate("/map");
   };
 
-  if (verified) {
+  if (verified && receiptVerified) {
     return (
       <ReceiptVerified
         placeName={placeName}
@@ -128,7 +133,7 @@ export default function ReceiptScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <CameraCapture
         title="영수증 사진 촬영"
-        hint={"상호명이 잘 나오도록 촬영해주세요.\n금액·날짜는 보지 않아요."}
+        hint="상호명이 잘 나오도록 촬영해주세요."
         fallbackUri={SAMPLE_RECEIPT_URI}
         onCapture={capture}
         onBack={() => router.back()}

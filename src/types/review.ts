@@ -129,7 +129,7 @@ export interface ReviewCreateResponse {
 // `POST /reviews/receipt-verify` 응답(ReceiptVerifyResponse). 상호명 유사도로 판정한다.
 export interface ReceiptVerifyResponse {
   verified: boolean;
-  /** 실패 사유 코드(통과 시 무의미). 화면 분기는 matchedName 유무로 한다. */
+  /** 통과 시 null, 실패 시 NAME_MISMATCH | ALREADY_USED. 판독 실패는 422로 온다. */
   reason: string | null;
   /** OCR로 읽은 상호명. 판독 실패 시 null. */
   matchedName: string | null;
