@@ -27,6 +27,9 @@ export function SizeStatusSection({
 
   const statusColor = (status: PlaceStatus) => Palette.status[status][300];
 
+  const hasDenied =
+    sizeStatus.smallMedium === "denied" || sizeStatus.large === "denied";
+
   return (
     <View style={styles.section}>
       <View style={styles.row}>
@@ -86,7 +89,9 @@ export function SizeStatusSection({
               {isNearby
                 ? "공식 출처에서 반려견 동반 장소로 안내한 곳이에요."
                 : verified
-                  ? "공식 출처로 검증된 장소는 리뷰 수가 적어도 가능으로 보여져요."
+                  ? hasDenied
+                    ? "공식 출처로 검증된 장소지만, 리뷰로 불가가 확정된 크기가 있어요."
+                    : "공식 출처로 검증된 장소는 리뷰 수가 적어도 가능으로 보여져요."
                   : "일정 리뷰 수를 충족시키면 상태가 확정돼요."}
             </ThemedText>
             {source ? (
