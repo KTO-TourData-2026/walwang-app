@@ -124,6 +124,13 @@ export default function KakaoSignupScreen() {
       router.replace("/map");
     } catch (error) {
       if (error instanceof ApiHttpError && error.status === 409) {
+        // 409는 이미 가입된 카카오 계정·해지된 계정일 때도 온다. 서버가 코드를 따로 주지 않아 문구로 구분한다.
+        if (!error.message.includes("닉네임")) {
+          Alert.alert("가입할 수 없어요", error.message, [
+            { text: "확인", onPress: () => router.back() },
+          ]);
+          return;
+        }
         setCheckedNickname(null);
         // 가입 요청 중에 닉네임을 바꿨으면 새 닉네임에 오류를 표시하지 않는다.
         if (getValues("nickname").trim() === values.nickname.trim()) {

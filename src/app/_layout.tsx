@@ -45,6 +45,10 @@ export default function RootLayout() {
                 name="(auth)/kakao-signup"
                 options={{ headerShown: false }}
               />
+              <Stack.Screen
+                name="(auth)/password-reset"
+                options={{ title: "비밀번호 재설정" }}
+              />
 
               <Stack.Screen
                 name="review/[placeId]/result"
