@@ -115,6 +115,10 @@ export default function RootLayout() {
                 name="user/[userId]/index"
                 options={{ title: "프로필" }}
               />
+              <Stack.Screen
+                name="user/[userId]/stamp/[stampId]"
+                options={{ title: "" }}
+              />
 
               <Stack.Screen
                 name="recommend/keywords"
@@ -143,14 +147,7 @@ export default function RootLayout() {
                 name="my/licenses"
                 options={{ title: "오픈소스 라이선스" }}
               />
-              <Stack.Screen
-                name="my/stamp/[stampId]"
-                options={{
-                  headerShown: false,
-                  presentation: "transparentModal",
-                  animation: "fade",
-                }}
-              />
+              <Stack.Screen name="my/stamp/[stampId]" options={{ title: "" }} />
             </Stack>
 
             <DemoModeFloatingToggle />

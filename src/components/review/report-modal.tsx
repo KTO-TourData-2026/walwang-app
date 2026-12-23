@@ -9,15 +9,16 @@ import { Palette, Radius, Spacing } from "@/constants/theme";
 const MAX_LENGTH = 50;
 
 /**
- * 리뷰 신고 입력 모달 — 50자 이내 사유 + [닫기]/[제출].
- * (신고 API 미구현: onSubmit은 화면단에서 접수 안내만 처리한다.)
+ * 신고 입력 모달(리뷰·댓글 공용) — 50자 이내 사유 + [닫기]/[제출].
  */
 export function ReportModal({
   visible,
+  target = "리뷰",
   onClose,
   onSubmit,
 }: {
   visible: boolean;
+  target?: "리뷰" | "댓글";
   onClose: () => void;
   onSubmit: (reason: string) => void;
 }) {
@@ -43,10 +44,10 @@ export function ReportModal({
       <Pressable style={styles.backdrop} onPress={close}>
         <Pressable style={styles.sheet} onPress={() => {}}>
           <ThemedText type="subtitle02" color={Palette.gray[700]}>
-            리뷰 신고
+            {target} 신고
           </ThemedText>
           <ThemedText type="label04" color={Palette.gray[500]}>
-            부적절한 리뷰인가요? 신고 사유를 남겨주세요.
+            부적절한 {target}인가요? 신고 사유를 남겨주세요.
           </ThemedText>
 
           <View style={styles.inputWrap}>
