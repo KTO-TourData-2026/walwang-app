@@ -115,14 +115,22 @@ async function reissueTokens() {
     }
     if (await isCurrent()) {
       await expireSession();
+      throw new SessionExpiredError();
     }
-    throw new SessionExpiredError();
+    throw await toTokenReplacedError();
   }
 
   if (!(await isCurrent())) {
-    throw new SessionExpiredError();
+    throw await toTokenReplacedError();
   }
   await saveTokensFromResponse(res);
+}
+
+/** 새 토큰이 있으면 로그인은 유효하므로, 화면이 실패를 안내하도록 세션 만료와 다른 에러를 준다. */
+async function toTokenReplacedError() {
+  return (await getRefreshToken())
+    ? new ApiHttpError(0, "요청을 처리하지 못했어요. 다시 시도해주세요.")
+    : new SessionExpiredError();
 }
 
 let refreshPromise: Promise<void> | null = null;

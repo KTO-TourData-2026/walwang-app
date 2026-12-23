@@ -183,11 +183,12 @@ export async function updateMyProfile(body: UserPatchRequest): Promise<void> {
   if (!res.data?.refreshToken) {
     throw new ApiHttpError(0, "프로필 수정 응답에 토큰이 없어요.");
   }
+  // access 저장이 실패해도 새 refresh로 재발급할 수 있게 refresh를 먼저 저장한다.
+  await setRefreshToken(res.data.refreshToken);
   const accessToken = getAccessTokenFromResponse(res);
   if (accessToken) {
     await setAccessToken(accessToken);
   }
-  await setRefreshToken(res.data.refreshToken);
 }
 
 export async function uploadProfileImage(uri: string): Promise<void> {
