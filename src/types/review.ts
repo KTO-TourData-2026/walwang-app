@@ -7,11 +7,18 @@
  */
 import type { Category, SizeKey } from "@/types/place";
 
+export interface ReviewAuthor {
+  userId: string;
+  nickname: string;
+  profileImageUrl: string | null;
+}
+
 // 서버 응답 DTO(`GET /stores/{storeId}/reviews`의 ReviewResponse). 경계에서 Review로 매핑한다.
 // placeId는 응답에 없어 경로 파라미터(storeId)로 채운다.
 export interface ReviewResponse {
   reviewId: string;
   nickname: string;
+  author?: ReviewAuthor | null;
   dogAllowed: boolean;
   dogSize: "SMALL_MEDIUM" | "LARGE";
   photoUrl: string | null;
@@ -26,6 +33,8 @@ export interface Review {
   id: string;
   placeId: string;
   nickname: string;
+  /** 작성자 정보를 주지 않는 구버전 서버면 null → 프로필로 이동할 수 없다. */
+  author: ReviewAuthor | null;
   /** true=들어갔어요, false=거절당했어요 */
   dogAllowed: boolean;
   dogSize: SizeKey;
