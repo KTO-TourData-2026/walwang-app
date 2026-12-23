@@ -84,6 +84,8 @@ TripPaw는 **리뷰 기반 신뢰도** 서비스라 시연 시점엔 실제 리�
   courseId 자체로 대상이 특정되므로 공간 구분이 불필요하다.
 - **친구·차단**(`/friends`, `/users/{id}/block`, `/user/me/blocks`)은 `demo` 파라미터가 없다.
 - **자연어 검색**(`POST /search/parse`)은 문장을 태그로 바꾸기만 해 `demo` 파라미터가 없다.
+- **여권 일기**(`PUT`/`DELETE /user/me/passport/{id}/diary`)와 **도장 좋아요·댓글·신고**
+  (`/passports/{id}/likes`, `/passports/{id}/comments`, `/comments/{id}`)는 `demo` 파라미터가 없다.
 
 ## 4. 데이터 공간 격리 규칙 (중요)
 

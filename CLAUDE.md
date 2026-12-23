@@ -57,18 +57,18 @@ src/
     recommend/    keywords, result             → S-10, S-11
     store/[placeId]/   index(가게 상세), reviews → S-05
     review/[placeId]/  result, receipt, photo, form, done → S-18, S-06, S-07, S-08, S-09
-    user/[userId]/     index(사용자 프로필) → S-21
-    my/           reviews, edit-profile, friends, add-friend, blocks, licenses, stamp/[stampId] → S-17, S-19, S-22, S-23, S-24
+    user/[userId]/     index(사용자 프로필), stamp/[stampId](다른 사용자의 도장) → S-21, S-14
+    my/           reviews, edit-profile, friends, add-friend, blocks, licenses, stamp/[stampId](내 도장) → S-17, S-19, S-22, S-23, S-24, S-14
     onboarding.tsx  최초 진입 시 1회 표시
     _layout.tsx   루트 레이아웃 (Provider + Stack, 스플래시 자동 숨김 차단)
     index.tsx     S-01 게이트 — 토큰 확인 후 /map 또는 /login으로 보냄
   components/   재사용 UI
     ui/           특정 기능에 묶이지 않는 공용 부품 (버튼·입력칸·모달 등)
-    auth/ friend/ legal/ map/ my/ place/ recommend/ review/ saved/ user/ demo/  기능별 컴포넌트
+    auth/ friend/ legal/ map/ my/ place/ recommend/ review/ saved/ stamp/ user/ demo/  기능별 컴포넌트
   constants/    theme, 라벨·선택지 등
     legal/        약관·처리방침 본문(이전 버전 포함), 오픈소스 라이선스(자동 생성)
   hooks/        커스텀 훅 — 호출하는 API 파일과 같은 이름의 폴더에 둔다
-    user/ profile/ friend/ store/ review/ course/ search/   (예: api/review.ts를 쓰는 훅 → hooks/review/)
+    user/ profile/ passport/ friend/ store/ review/ course/ search/   (예: api/review.ts를 쓰는 훅 → hooks/review/)
                   API를 호출하지 않는 공용 훅은 hooks/ 최상위
   mocks/        목 데이터 (백엔드 전까지 화면 개발용)
   stores/       zustand 스토어 등 화면 간 공유·영속 상태
