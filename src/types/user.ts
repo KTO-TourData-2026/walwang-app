@@ -1,11 +1,19 @@
 // 마이(플로우 D) API 스펙 초안 — `GET /user/me`, `/user/me/passport`(+`/{id}`).
 // 임의로 바꾸지 말 것: 백엔드 담당과 먼저 합의한다.
 
+// 가입 방식(로그인한 방법이 아님). 카카오를 연동한 이메일 회원도 EMAIL이다.
+export type LoginType = "EMAIL" | "KAKAO";
+
 export interface UserSummary {
   nickname: string;
   reviewCount: number;
   /** 모은 도장 수(= 여권 도장 개수에서 파생). */
   stampCount: number;
+  /** 이메일 제공에 동의하지 않은 카카오 회원은 null. */
+  email: string | null;
+  loginType: LoginType;
+  /** 카카오로 가입한 회원도 true다. */
+  kakaoLinked: boolean;
 }
 
 export interface UserLoginRequest {
@@ -67,6 +75,13 @@ export interface KakaoSignUpRequest {
 export type KakaoLoginResult =
   { result: "LOGIN" } | { result: "SIGNUP_REQUIRED"; signupToken: string };
 
+// 비밀번호 재설정 요청. code는 6자리 숫자(10분 유효), newPassword는 8~64자.
+export interface PasswordResetConfirmRequest {
+  email: string;
+  code: string;
+  newPassword: string;
+}
+
 // 프로필 수정 요청(swagger UserPatchRequest). nickname은 항상 필수(비번만 바꿔도 함께 보낸다).
 // 비밀번호 변경 시에만 pastPassword+newPassword를 넣는다(newPassword 8~64).
 export interface UserPatchRequest {
@@ -82,12 +97,14 @@ export interface RefreshTokenResponse {
 
 // `GET /user/me` 서버 응답(swagger UserProfileResponse, camelCase).
 export interface UserProfileResponse {
-  userId: number;
-  email: string;
+  userId: string;
+  email: string | null;
   nickname: string;
   reviewCount: number;
   stampCount: number;
   savedStoreCount: number;
+  loginType: LoginType;
+  kakaoLinked: boolean;
 }
 
 // 도장 생성 상태(swagger PassportStatus enum). READY=stampUrl 렌더,

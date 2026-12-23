@@ -17,6 +17,7 @@ import type {
   PassportStatus,
   PassportSummary,
   PassportSummaryResponse,
+  PasswordResetConfirmRequest,
   RefreshTokenResponse,
   UserLoginRequest,
   UserPatchRequest,
@@ -122,6 +123,29 @@ export async function kakaoSignUp(body: KakaoSignUpRequest): Promise<void> {
   );
   await saveTokensFromResponse(res);
 }
+
+export async function linkKakao(kakaoAccessToken: string): Promise<void> {
+  const body: KakaoLoginRequest = { kakaoAccessToken };
+  await apiClient.post(API_ENDPOINTS.user.kakaoLink, body);
+}
+
+// 카카오 쪽 연결도 서버가 끊는다(앱에서 SDK unlink를 부르지 않는다).
+export async function unlinkKakao(): Promise<void> {
+  await apiClient.delete(API_ENDPOINTS.user.kakaoLink);
+}
+
+// 가입되지 않은 이메일이어도 200이 온다.
+export async function sendPasswordResetCode(email: string): Promise<void> {
+  await apiClient.post(API_ENDPOINTS.user.passwordResetSend, { email });
+}
+
+// 코드 불일치·만료·5회 초과는 모두 400이다.
+export async function resetPassword(
+  body: PasswordResetConfirmRequest,
+): Promise<void> {
+  await apiClient.post(API_ENDPOINTS.user.passwordResetConfirm, body);
+}
+
 export async function getMyProfile(): Promise<UserSummary> {
   // 현재 모드(demo)를 붙여 리뷰 목록·여권과 같은 공간의 개수를 받는다(모드가 다르면 서로 0).
   const { data } = await apiClient.get<UserProfileResponse>(
@@ -132,6 +156,9 @@ export async function getMyProfile(): Promise<UserSummary> {
     nickname: data.nickname,
     reviewCount: data.reviewCount,
     stampCount: data.stampCount,
+    email: data.email,
+    loginType: data.loginType,
+    kakaoLinked: data.kakaoLinked,
   };
 }
 

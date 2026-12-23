@@ -27,28 +27,17 @@ import type { TermContentCode } from "@/constants/legal/terms";
 import { MaxContentWidth, Palette, Radius, Spacing } from "@/constants/theme";
 import { useKakaoLoginMutation } from "@/hooks/user/use-kakao-login-mutation";
 import { useLoginMutation } from "@/hooks/user/use-login-mutation";
+import { isKakaoCancelled, kakaoErrorMessage } from "@/utils/kakao";
+import { emailSchema } from "@/utils/validation";
 
 const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "이메일을 입력해주세요.")
-    .pipe(z.email("이메일 형식이 올바르지 않아요.")),
+  email: emailSchema,
   password: z.string().min(1, "비밀번호를 입력해주세요."),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
 
 const LOGO = require("@/assets/images/logo.png");
-
-function isKakaoCancelled(error: unknown) {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "Cancelled"
-  );
-}
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -100,19 +89,19 @@ export default function LoginScreen() {
       });
     } catch (error) {
       if (isKakaoCancelled(error)) return;
-      if (error instanceof ApiHttpError && error.status === 409) {
+      // 409는 해지된 계정일 때도 온다. 서버가 코드를 따로 주지 않아 문구로 구분한다.
+      if (
+        error instanceof ApiHttpError &&
+        error.status === 409 &&
+        error.message.includes("이메일로 가입된")
+      ) {
         Alert.alert(
           "이미 가입된 이메일이에요",
           "기존에 가입한 이메일로 로그인한 뒤, 마이페이지에서 카카오 계정을 연동해 주세요.",
         );
         return;
       }
-      Alert.alert(
-        "카카오 로그인 실패",
-        error instanceof ApiHttpError
-          ? error.message
-          : "카카오 인증 중 문제가 생겼어요. 잠시 후 다시 시도해주세요.",
-      );
+      Alert.alert("카카오 로그인 실패", kakaoErrorMessage(error));
     }
   };
 
@@ -146,7 +135,10 @@ export default function LoginScreen() {
                       focusColor={Palette.main[500]}
                       placeholder="name@email.com"
                       value={value}
-                      onChangeText={onChange}
+                      onChangeText={(text) => {
+                        onChange(text);
+                        setSubmitError(null);
+                      }}
                       onBlur={onBlur}
                       error={errors.email?.message}
                       autoCapitalize="none"
@@ -167,7 +159,10 @@ export default function LoginScreen() {
                       focusColor={Palette.main[500]}
                       placeholder="비밀번호를 입력해주세요"
                       value={value}
-                      onChangeText={onChange}
+                      onChangeText={(text) => {
+                        onChange(text);
+                        setSubmitError(null);
+                      }}
                       onBlur={onBlur}
                       error={errors.password?.message}
                       secureToggle
@@ -193,6 +188,25 @@ export default function LoginScreen() {
               loading={loginMutation.isPending}
               disabled={kakaoLoginMutation.isPending}
             />
+
+            <View style={styles.passwordResetRow}>
+              <ThemedText type="label04" color={Palette.gray[500]}>
+                비밀번호를 잊으셨나요?
+              </ThemedText>
+              <Pressable
+                onPress={() => router.push("/password-reset")}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <ThemedText
+                  type="label03"
+                  color={Palette.gray[500]}
+                  style={styles.passwordResetLink}
+                >
+                  비밀번호 찾기
+                </ThemedText>
+              </Pressable>
+            </View>
 
             <View style={styles.divider}>
               <View style={styles.dividerLine} />
@@ -267,6 +281,15 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: Spacing.three,
+  },
+  passwordResetRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  passwordResetLink: {
+    textDecorationLine: "underline",
   },
   divider: {
     flexDirection: "row",
