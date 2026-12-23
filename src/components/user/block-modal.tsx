@@ -7,11 +7,13 @@ import { Palette, Radius, Spacing } from "@/constants/theme";
 export function BlockModal({
   nickname,
   visible,
+  loading,
   onClose,
   onConfirm,
 }: {
   nickname: string;
   visible: boolean;
+  loading: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }) {
@@ -45,11 +47,13 @@ export function BlockModal({
             <Button
               label="취소"
               variant="secondary"
+              disabled={loading}
               onPress={onClose}
               style={styles.action}
             />
             <Button
               label="차단"
+              loading={loading}
               onPress={onConfirm}
               style={[styles.action, styles.confirm]}
             />
