@@ -1,6 +1,6 @@
 import { Alert, StyleSheet, ToastAndroid, View } from "react-native";
 
-import { toUserMessage } from "@/api/http-error";
+import { SessionExpiredError, toUserMessage } from "@/api/http-error";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Palette, Spacing } from "@/constants/theme";
@@ -18,7 +18,9 @@ export function KakaoLinkSection({ linked }: { linked: boolean }) {
       await linkMutation.mutateAsync();
       ToastAndroid.show("카카오 계정을 연동했어요.", ToastAndroid.SHORT);
     } catch (error) {
-      if (isKakaoCancelled(error)) return;
+      if (isKakaoCancelled(error) || error instanceof SessionExpiredError) {
+        return;
+      }
       Alert.alert("카카오 연동 실패", kakaoErrorMessage(error));
     }
   };
@@ -28,6 +30,7 @@ export function KakaoLinkSection({ linked }: { linked: boolean }) {
       await unlinkMutation.mutateAsync();
       ToastAndroid.show("카카오 연동을 해제했어요.", ToastAndroid.SHORT);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       Alert.alert("연동 해제 실패", toUserMessage(error));
     }
   };

@@ -1,6 +1,6 @@
 import { Alert, StyleSheet, ToastAndroid, View } from "react-native";
 
-import { ApiHttpError } from "@/api/http-error";
+import { ApiHttpError, SessionExpiredError } from "@/api/http-error";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Palette, Spacing } from "@/constants/theme";
@@ -15,6 +15,7 @@ export function KakaoEmailSection({ email }: { email: string | null }) {
       await deleteMutation.mutateAsync();
       ToastAndroid.show("이메일을 삭제했어요.", ToastAndroid.SHORT);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       // ApiHttpError면 동의 철회는 끝났고 서버 반영만 실패한 상태다.
       Alert.alert(
         "이메일 삭제 실패",

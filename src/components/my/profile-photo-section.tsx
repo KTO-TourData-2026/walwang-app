@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 
-import { toUserMessage } from "@/api/http-error";
+import { SessionExpiredError, toUserMessage } from "@/api/http-error";
 import { Avatar } from "@/components/ui/avatar";
 import { PopoverMenu, type MenuAnchor } from "@/components/ui/popover-menu";
 import { Palette, Radius, Spacing } from "@/constants/theme";
@@ -39,6 +39,7 @@ export function ProfilePhotoSection({ url }: { url: string | null }) {
       await uploadMutation.mutateAsync(uri);
       ToastAndroid.show("프로필 사진이 변경되었어요!", ToastAndroid.SHORT);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       Alert.alert("사진 등록 실패", toUserMessage(error));
     }
   };
@@ -48,6 +49,7 @@ export function ProfilePhotoSection({ url }: { url: string | null }) {
       await deleteMutation.mutateAsync();
       ToastAndroid.show("프로필 사진을 삭제했어요.", ToastAndroid.SHORT);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       Alert.alert("사진 삭제 실패", toUserMessage(error));
     }
   };
