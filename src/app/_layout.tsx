@@ -91,6 +91,11 @@ export default function RootLayout() {
               />
 
               <Stack.Screen
+                name="user/[userId]/index"
+                options={{ title: "프로필" }}
+              />
+
+              <Stack.Screen
                 name="recommend/keywords"
                 options={{ title: "코스 추천받기" }}
               />

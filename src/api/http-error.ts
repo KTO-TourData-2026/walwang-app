@@ -32,6 +32,10 @@ export function toApiHttpError(error: unknown): ApiHttpError {
   return new ApiHttpError(0, "알 수 없는 오류가 발생했어요.");
 }
 
+export function hasStatus(error: unknown, status: number): boolean {
+  return error instanceof ApiHttpError && error.status === status;
+}
+
 export function toUserMessage(error: unknown): string {
   return error instanceof ApiHttpError
     ? error.message

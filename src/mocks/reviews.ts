@@ -17,7 +17,7 @@ const photo = (seed: string) =>
 const thumb = (seed: string) =>
   `https://picsum.photos/seed/walwang-${seed}/300/200`;
 
-const RAW_REVIEWS: Omit<Review, "mine">[] = [
+const RAW_REVIEWS: Omit<Review, "mine" | "author">[] = [
   // p-001 서울숲 반려견 놀이터 (소·중형 가능 / 대형 가능)
   {
     id: "r-001",
@@ -341,6 +341,7 @@ const MY_REVIEW_IDS = [
 
 export const MOCK_REVIEWS: Review[] = RAW_REVIEWS.map((review) => ({
   ...review,
+  author: null,
   mine: (MY_REVIEW_IDS as readonly string[]).includes(review.id),
 }));
 

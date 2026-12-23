@@ -1,7 +1,8 @@
-import { ChevronRight, Dog, Settings } from "lucide-react-native";
+import { ChevronRight, Settings } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
+import { Avatar } from "@/components/ui/avatar";
 import { Palette, Radius, Spacing } from "@/constants/theme";
 import type { UserSummary } from "@/types/user";
 
@@ -17,8 +18,8 @@ export function ProfileSummaryCard({
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <View style={styles.avatar}>
-          <Dog size={24} color={Palette.main[500]} />
+        <View style={styles.avatarRing}>
+          <Avatar url={user.profileImageUrl} size={56} />
         </View>
         <ThemedText
           type="subtitle01"
@@ -84,16 +85,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.three,
   },
-  avatar: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
+  avatarRing: {
+    borderWidth: 2,
+    borderColor: Palette.main[400],
     borderRadius: Radius.pill,
-    backgroundColor: "rgba(255, 154, 134, 0.16)",
   },
   name: {
     flex: 1,
+    marginLeft: Spacing.one,
   },
   stats: {
     flexDirection: "row",

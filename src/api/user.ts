@@ -8,6 +8,7 @@ import {
 import { getDemoMode } from "@/api/demo";
 import { API_ENDPOINTS } from "@/api/endpoints";
 import { ApiHttpError } from "@/api/http-error";
+import { imageFilePart, MULTIPART_HEADERS } from "@/api/multipart";
 import type {
   EmailVerificationConfirmRequest,
   EmailVerificationConfirmResponse,
@@ -18,6 +19,7 @@ import type {
   PassportSummary,
   PassportSummaryResponse,
   PasswordResetConfirmRequest,
+  ProfileVisibility,
   RefreshTokenResponse,
   UserLoginRequest,
   UserPatchRequest,
@@ -29,6 +31,7 @@ import type {
   KakaoLoginResult,
   KakaoSignUpRequest,
 } from "@/types/user";
+import { resizeProfilePhoto } from "@/utils/image";
 
 const PASSPORT_STATUS_MAP: Record<PassportServerStatus, PassportStatus> = {
   PENDING: "pending",
@@ -154,6 +157,8 @@ export async function getMyProfile(): Promise<UserSummary> {
   );
   return {
     nickname: data.nickname,
+    profileImageUrl: data.profileImageUrl ?? null,
+    profileVisibility: data.profileVisibility ?? "PRIVATE",
     reviewCount: data.reviewCount,
     stampCount: data.stampCount,
     email: data.email,
@@ -177,6 +182,33 @@ export async function updateMyProfile(body: UserPatchRequest): Promise<void> {
   await setRefreshToken(data.refreshToken);
 }
 
+export async function uploadProfileImage(uri: string): Promise<void> {
+  let photoUri: string;
+  try {
+    photoUri = await resizeProfilePhoto(uri);
+  } catch {
+    throw new ApiHttpError(
+      0,
+      "사용할 수 없는 사진이에요. 다른 사진을 골라주세요.",
+    );
+  }
+  const form = new FormData();
+  form.append("image", imageFilePart(photoUri, "image") as unknown as Blob);
+  await apiClient.put(API_ENDPOINTS.user.profileImage, form, {
+    headers: MULTIPART_HEADERS,
+  });
+}
+
+export async function deleteProfileImage(): Promise<void> {
+  await apiClient.delete(API_ENDPOINTS.user.profileImage);
+}
+
+export async function updateProfileVisibility(
+  profileVisibility: ProfileVisibility,
+): Promise<void> {
+  await apiClient.patch(API_ENDPOINTS.user.settings, { profileVisibility });
+}
+
 export async function logout(): Promise<void> {
   // refresh 읽기 실패까지 포함해 어떤 경로로 끝나도 토큰은 정리한다(남은 토큰으로 자동 로그인 방지).
   try {
@@ -193,6 +225,17 @@ export async function deleteUser(): Promise<void> {
   await clearTokens();
 }
 
+export function mapPassportSummary(
+  item: PassportSummaryResponse,
+): PassportSummary {
+  return {
+    id: String(item.id),
+    stampUrl: item.stampUrl ?? null,
+    status: PASSPORT_STATUS_MAP[item.status] ?? "pending",
+    createdAt: item.createdAt,
+  };
+}
+
 // 여권 도장 목록(`GET /user/me/passport`). storeName·photoUrl 없이 stampUrl·status만 온다.
 // size 상한은 10(swagger). 책 도장은 status 3분기로 렌더한다.
 export async function getPassport(
@@ -203,12 +246,7 @@ export async function getPassport(
     API_ENDPOINTS.user.passport,
     { params: { page, size, demo: getDemoMode() } },
   );
-  return data.map((item) => ({
-    id: String(item.id),
-    stampUrl: item.stampUrl ?? null,
-    status: PASSPORT_STATUS_MAP[item.status] ?? "pending",
-    createdAt: item.createdAt,
-  }));
+  return data.map(mapPassportSummary);
 }
 
 // 여권 도장 상세(`GET /user/me/passport/{id}`). 가게·원본사진을 여기서 받아 채운다.

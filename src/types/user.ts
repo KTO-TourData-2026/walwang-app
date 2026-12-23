@@ -4,8 +4,13 @@
 // 가입 방식(로그인한 방법이 아님). 카카오를 연동한 이메일 회원도 EMAIL이다.
 export type LoginType = "EMAIL" | "KAKAO";
 
+/** 여권 공개 범위. 기본값은 PRIVATE. */
+export type ProfileVisibility = "PUBLIC" | "FRIENDS" | "PRIVATE";
+
 export interface UserSummary {
   nickname: string;
+  profileImageUrl: string | null;
+  profileVisibility: ProfileVisibility;
   reviewCount: number;
   /** 모은 도장 수(= 여권 도장 개수에서 파생). */
   stampCount: number;
@@ -105,6 +110,8 @@ export interface UserProfileResponse {
   savedStoreCount: number;
   loginType: LoginType;
   kakaoLinked: boolean;
+  profileImageUrl?: string | null;
+  profileVisibility?: ProfileVisibility;
 }
 
 // 도장 생성 상태(swagger PassportStatus enum). READY=stampUrl 렌더,

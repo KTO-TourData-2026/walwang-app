@@ -148,6 +148,7 @@ function mapReview(res: ReviewResponse, storeId: string): Review {
     id: String(res.reviewId),
     placeId: storeId,
     nickname: res.nickname,
+    author: res.author ?? null,
     dogAllowed: res.dogAllowed,
     dogSize: toSizeKey(res.dogSize),
     photoUrl: res.photoUrl ?? null,

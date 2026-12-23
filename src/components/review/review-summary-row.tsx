@@ -47,10 +47,6 @@ export function ReviewSummaryRow({ review }: { review: Review }) {
           <ThemedText type="label05" color={Palette.gray[600]}>
             {SIZE_LABEL[review.dogSize]}
           </ThemedText>
-          <View style={styles.spacer} />
-          <ThemedText type="label06" color={Palette.gray[400]}>
-            {formatReviewDate(review.createdAt)}
-          </ThemedText>
         </View>
 
         {review.content ? (
@@ -62,6 +58,10 @@ export function ReviewSummaryRow({ review }: { review: Review }) {
             {review.content}
           </ThemedText>
         ) : null}
+
+        <ThemedText type="label06" color={Palette.gray[400]}>
+          {formatReviewDate(review.createdAt)}
+        </ThemedText>
       </View>
     </View>
   );
@@ -81,9 +81,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.two,
-  },
-  spacer: {
-    flex: 1,
   },
   thumb: {
     width: 64,

@@ -12,6 +12,8 @@ export const API_ENDPOINTS = {
     logout: "/user/logout",
     reissue: "/user/reissue", // refreshToken으로 access 재발급(14일 슬라이딩)
     me: "/user/me", // GET(내 정보) · PATCH(수정) · DELETE(탈퇴)
+    profileImage: "/user/me/profile-image", // PUT 등록 · DELETE 삭제
+    settings: "/user/me/settings", // PATCH 공개 범위
     myReviews: "/user/me/reviews", // 본인 리뷰 목록(page,size)
     // 이메일은 중복 확인 API 대신 인증번호 발송→확인으로 검증한다(확인 응답의 verificationToken을 signUp에 동봉).
     emailVerificationSend: "/user/email-verification/send",
@@ -24,6 +26,11 @@ export const API_ENDPOINTS = {
 
     passport: "/user/me/passport",
     passportDetail: (passportId: string) => `/user/me/passport/${passportId}`,
+  },
+  profile: {
+    detail: (userId: string) => `/users/${userId}`,
+    reviews: (userId: string) => `/users/${userId}/reviews`,
+    passport: (userId: string) => `/users/${userId}/passport`,
   },
   store: {
     list: "/stores",

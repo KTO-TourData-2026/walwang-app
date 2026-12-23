@@ -4,6 +4,11 @@ import { apiClient } from "@/api/client";
 import { getDemoMode } from "@/api/demo";
 import { API_ENDPOINTS } from "@/api/endpoints";
 import { mapCategory, toServerSize, toSizeKey } from "@/api/mappers";
+import {
+  imageFilePart,
+  MULTIPART_HEADERS,
+  type FilePart,
+} from "@/api/multipart";
 import type { Hashtag } from "@/constants/hashtags";
 import type { SizeKey } from "@/types/place";
 import type {
@@ -42,27 +47,6 @@ const HASHTAG_TO_REVIEW_TAG: Record<Hashtag, ReviewTag> = {
   목줄필요해요: "LEASH_REQUIRED",
 };
 
-// RN FormData의 파일 파트 형태. axios가 이 shape의 Content-Type을 그대로 파트 헤더로 쓴다.
-interface FilePart {
-  uri: string;
-  name: string;
-  type: string;
-}
-
-// 로컬 이미지 URI를 파일 파트로. 확장자로 MIME을 추정하고 기본은 image/jpeg.
-function imageFilePart(uri: string, name: string): FilePart {
-  const ext = uri.split(".").pop()?.toLowerCase() ?? "";
-  const type =
-    ext === "png"
-      ? "image/png"
-      : ext === "webp"
-        ? "image/webp"
-        : ext === "heic"
-          ? "image/heic"
-          : "image/jpeg";
-  return { uri, name: `${name}.${ext || "jpg"}`, type };
-}
-
 // JSON 객체를 캐시에 임시 파일로 써서 application/json 파일 파트로 만든다.
 // (RN FormData는 문자열 파트에 Content-Type을 못 붙여 Spring @RequestPart가 파싱하지 못한다.)
 function jsonFilePart(name: string, body: unknown): FilePart {
@@ -72,10 +56,8 @@ function jsonFilePart(name: string, body: unknown): FilePart {
   return { uri: file.uri, name, type: "application/json" };
 }
 
-const MULTIPART_HEADERS = { "Content-Type": "multipart/form-data" };
-
 // 내가 쓴 리뷰(`GET /user/me/reviews`)는 store 정보를 직접 내려주므로 목 place 조회가 필요 없다.
-function mapMyReview(res: MyReviewResponse): MyReview {
+export function mapMyReview(res: MyReviewResponse): MyReview {
   return {
     id: String(res.reviewId),
     storeId: String(res.storeId),

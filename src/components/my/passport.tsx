@@ -35,7 +35,7 @@ export function Passport({
   onSelectStamp,
 }: {
   stamps: PassportSummary[];
-  onSelectStamp: (stamp: PassportSummary) => void;
+  onSelectStamp?: (stamp: PassportSummary) => void;
 }) {
   const scrollRef = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
