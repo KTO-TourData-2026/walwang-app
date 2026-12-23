@@ -26,16 +26,16 @@ export function ProfilePhotoSection({ url }: { url: string | null }) {
   const isPending = uploadMutation.isPending || deleteMutation.isPending;
 
   const pickPhoto = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
-    });
-    const uri = result.assets?.[0]?.uri;
-    if (!uri) {
-      return;
-    }
     try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+      });
+      const uri = result.assets?.[0]?.uri;
+      if (!uri) {
+        return;
+      }
       await uploadMutation.mutateAsync(uri);
       ToastAndroid.show("프로필 사진이 변경되었어요!", ToastAndroid.SHORT);
     } catch (error) {

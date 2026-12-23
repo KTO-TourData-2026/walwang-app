@@ -28,18 +28,19 @@ function PassportContent({ userId }: { userId: string }) {
     isLoading,
     isError,
     hasNextPage,
-    isFetchingNextPage,
+    isFetching,
     isFetchNextPageError,
     fetchNextPage,
     refetch,
   } = usePublicPassportQuery(userId);
 
   // 여권은 모든 도장을 한 번에 그리므로 끝 페이지까지 이어받는다.
+  // 재조회 중에 fetchNextPage를 부르면 재조회가 취소되므로 isFetching으로 막는다.
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
+    if (hasNextPage && !isFetching && !isFetchNextPageError) {
       void fetchNextPage();
     }
-  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+  }, [hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
 
   if (isLoading) {
     return <LoadingView style={styles.state} />;
