@@ -130,6 +130,9 @@ export interface PassportSummaryResponse {
   stampUrl: string | null;
   status: PassportServerStatus;
   createdAt: string;
+  hasDiary: boolean;
+  commentCount: number;
+  likeCount: number;
 }
 
 // `GET /user/me/passport/{passportId}` 상세(PassportDetailResponse). 목록 필드 + 가게·원본사진.
@@ -143,6 +146,11 @@ export interface PassportDetailResponse {
   photoUrl: string | null;
   storeName: string;
   createdAt: string;
+  diary: string | null;
+  diaryUpdatedAt: string | null;
+  commentCount: number;
+  /** 내가 눌렀는지(liked)는 내 도장 응답에 없다. */
+  likeCount: number;
 }
 
 // 앱 도장 상태(서버 enum과 1:1, 경계에서 매핑).
@@ -154,6 +162,7 @@ export interface PassportSummary {
   stampUrl: string | null;
   status: PassportStatus;
   createdAt: string;
+  hasDiary: boolean;
 }
 
 // 여권 도장 상세(앱 형태). 목록 요약 + 가게·원본사진(상세 탭 시 채운다).
@@ -166,4 +175,7 @@ export interface PassportStamp {
   /** 원본 사진. 세그멘테이션 미달 시 null → 실루엣 폴백. */
   photoUrl: string | null;
   createdAt: string;
+  diary: string | null;
+  commentCount: number;
+  likeCount: number;
 }

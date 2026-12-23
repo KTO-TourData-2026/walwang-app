@@ -1,9 +1,11 @@
 import { apiClient } from "@/api/client";
 import { API_ENDPOINTS } from "@/api/endpoints";
 import { mapMyReview } from "@/api/review";
-import { mapPassportSummary } from "@/api/user";
+import { mapPassportDetail, mapPassportSummary } from "@/api/user";
 import type {
+  PublicPassportDetailResponse,
   PublicPassportSliceResponse,
+  PublicPassportStamp,
   PublicProfile,
   PublicReviewSliceResponse,
   SliceResponse,
@@ -50,4 +52,15 @@ export async function getPublicPassportPage(
     { params: { page, size } },
   );
   return { items: data.items.map(mapPassportSummary), hasNext: data.hasNext };
+}
+
+// 공개 범위 밖이면 403, 없는 도장·차단 관계는 404.
+export async function getPublicPassportDetail(
+  userId: string,
+  passportId: string,
+): Promise<PublicPassportStamp> {
+  const { data } = await apiClient.get<PublicPassportDetailResponse>(
+    API_ENDPOINTS.profile.passportDetail(userId, passportId),
+  );
+  return { ...mapPassportDetail(data), liked: data.liked };
 }

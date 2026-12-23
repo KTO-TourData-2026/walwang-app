@@ -26,11 +26,21 @@ export const API_ENDPOINTS = {
 
     passport: "/user/me/passport",
     passportDetail: (passportId: string) => `/user/me/passport/${passportId}`,
+    passportDiary: (passportId: string) =>
+      `/user/me/passport/${passportId}/diary`, // PUT 저장 · DELETE 삭제
   },
   profile: {
     detail: (userId: string) => `/users/${userId}`,
     reviews: (userId: string) => `/users/${userId}/reviews`,
     passport: (userId: string) => `/users/${userId}/passport`,
+    passportDetail: (userId: string, passportId: string) =>
+      `/users/${userId}/passport/${passportId}`,
+  },
+  passport: {
+    likes: (passportId: string) => `/passports/${passportId}/likes`, // POST 좋아요 · DELETE 취소
+    comments: (passportId: string) => `/passports/${passportId}/comments`, // GET 목록 · POST 작성
+    comment: (commentId: string) => `/comments/${commentId}`, // DELETE
+    commentReports: (commentId: string) => `/comments/${commentId}/reports`, // POST 신고
   },
   friend: {
     list: "/friends",

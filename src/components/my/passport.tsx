@@ -33,9 +33,12 @@ function chunk(stamps: PassportSummary[]): PassportSummary[][] {
 export function Passport({
   stamps,
   onSelectStamp,
+  markDiary = false,
 }: {
   stamps: PassportSummary[];
   onSelectStamp?: (stamp: PassportSummary) => void;
+  /** 일기를 쓴 도장에 연필 표시를 붙인다. */
+  markDiary?: boolean;
 }) {
   const scrollRef = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
@@ -107,6 +110,7 @@ export function Passport({
                 size={px}
                 angle={angle}
                 onPress={onSelectStamp}
+                showPencil={markDiary && stamp.hasDiary}
               />
             </View>
           );

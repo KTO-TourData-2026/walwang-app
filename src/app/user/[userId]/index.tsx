@@ -114,6 +114,7 @@ function UserProfileContent({ profile }: { profile: PublicProfile }) {
               </ThemedText>
               <PublicPassport
                 userId={profile.userId}
+                isMe={profile.relation === "ME"}
                 canView={profile.canView}
               />
             </View>
