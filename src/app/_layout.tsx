@@ -1,11 +1,14 @@
+import { useEffect } from "react";
+
 import { initializeKakaoSDK } from "@react-native-kakao/core";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { DefaultTheme, router, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { StyleSheet } from "react-native";
+import { StyleSheet, ToastAndroid } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { setOnSessionExpired } from "@/api/client";
 import { queryClient } from "@/api/query-client";
 import { DemoModeFloatingToggle } from "@/components/demo/demo-mode-floating-toggle";
 
@@ -17,7 +20,25 @@ if (KAKAO_NATIVE_APP_KEY) {
   initializeKakaoSDK(KAKAO_NATIVE_APP_KEY);
 }
 
+function handleSessionExpired() {
+  // replace는 맨 위 화면만 바꾸므로, 쌓인 화면을 먼저 닫아야 뒤로가기로 돌아가지 않는다.
+  if (router.canDismiss()) {
+    router.dismissAll();
+  }
+  router.replace("/login");
+  queryClient.clear();
+  ToastAndroid.show(
+    "로그인이 만료됐어요. 다시 로그인해주세요.",
+    ToastAndroid.LONG,
+  );
+}
+
 export default function RootLayout() {
+  useEffect(() => {
+    setOnSessionExpired(handleSessionExpired);
+    return () => setOnSessionExpired(null);
+  }, []);
+
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>

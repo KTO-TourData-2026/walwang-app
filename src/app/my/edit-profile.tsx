@@ -15,7 +15,11 @@ import {
 } from "react-native";
 import { z } from "zod";
 
-import { ApiHttpError, toUserMessage } from "@/api/http-error";
+import {
+  hasStatus,
+  SessionExpiredError,
+  toUserMessage,
+} from "@/api/http-error";
 import { KakaoEmailSection } from "@/components/my/kakao-email-section";
 import { KakaoLinkSection } from "@/components/my/kakao-link-section";
 import { ProfilePhotoSection } from "@/components/my/profile-photo-section";
@@ -170,6 +174,7 @@ function EditProfileFormView({ profile }: { profile: UserSummary }) {
         setCheckedNickname(null);
       }
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       Alert.alert("확인 실패", toUserMessage(error));
     }
   };
@@ -193,22 +198,18 @@ function EditProfileFormView({ profile }: { profile: UserSummary }) {
       ToastAndroid.show("변경사항을 저장했어요.", ToastAndroid.SHORT);
       router.back();
     } catch (error) {
-      // 409=닉네임 중복(재확인 유도), 비번 변경 중 400/401=현재 비번 불일치로 본다.
-      if (error instanceof ApiHttpError) {
-        if (error.status === 409) {
-          setError("nickname", { message: "이미 사용 중인 닉네임이에요." });
-          setCheckedNickname(null);
-          return;
-        }
-        if (
-          changingPassword &&
-          (error.status === 400 || error.status === 401)
-        ) {
-          setError("currentPassword", {
-            message: "현재 비밀번호가 올바르지 않아요.",
-          });
-          return;
-        }
+      if (error instanceof SessionExpiredError) return;
+      // 409=닉네임 중복(재확인 유도), 비번 변경 중 400=현재 비번 불일치로 본다.
+      if (hasStatus(error, 409)) {
+        setError("nickname", { message: "이미 사용 중인 닉네임이에요." });
+        setCheckedNickname(null);
+        return;
+      }
+      if (changingPassword && hasStatus(error, 400)) {
+        setError("currentPassword", {
+          message: "현재 비밀번호가 올바르지 않아요.",
+        });
+        return;
       }
       Alert.alert("저장 실패", toUserMessage(error));
     }

@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { Keyboard, StyleSheet, TextInput, View } from "react-native";
 
-import { ApiHttpError } from "@/api/http-error";
+import { ApiHttpError, toUserMessage } from "@/api/http-error";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -28,7 +28,7 @@ function errorMessage(error: unknown): string {
     case 503:
       return "지금은 문장으로 찾을 수 없어요. 아래에서 해시태그를 직접 골라 주세요.";
     default:
-      return "해시태그를 찾지 못했어요. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.";
+      return `해시태그를 찾지 못했어요. ${toUserMessage(error)}`;
   }
 }
 

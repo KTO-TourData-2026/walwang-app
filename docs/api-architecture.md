@@ -35,19 +35,23 @@ src/mocks/         연동되면 도메인별로 삭제
 - **access token**: 요청 인터셉터가 SecureStore에서 읽어 `Authorization: Bearer`로 자동 주입.
 - **로그인**: access는 응답 **헤더**(`Authorization`), refresh는 **바디**로 온다 → `setAccessToken` / `setRefreshToken`.
 - **로그아웃/탈퇴**: `clearTokens()`로 둘 다 삭제. 로그아웃은 바디에 `refreshToken` 동봉.
-- **401 재발급**: `POST /user/reissue`(바디 `{ refreshToken }`)로 access 재발급 후 원 요청 1회 재시도(`client.ts` 응답 인터셉터, single-flight). 새 access=응답 헤더·새 refresh=바디(14일 슬라이딩). 재발급 실패 시 `clearTokens()` 후 에러 → 화면에서 로그인 유도.
+- **401 재발급**: `POST /user/reissue`(바디 `{ refreshToken }`)로 access 재발급 후 원 요청 1회 재시도(`client.ts` 응답 인터셉터, single-flight). 새 access=응답 헤더·새 refresh=바디(14일 슬라이딩).
+  - 재발급이 401로 거절되거나 refresh가 없으면 세션 만료다. `clearTokens()` 후 `setOnSessionExpired`로 등록한 처리(`app/_layout.tsx`)가 쌓인 화면과 캐시를 비우고 로그인 화면으로 보낸다. 요청은 `SessionExpiredError`로 실패하며, 화면은 이 에러에 따로 알림을 띄우지 않는다.
+  - 네트워크 오류·5xx로 실패하면 토큰을 유지하고 그 에러를 던진다.
+  - 로그아웃은 인터셉터가 재시도하지 않는다. `logout()`이 재발급 후 새 refresh로 다시 요청한다.
 
 ## 에러 처리
 
 - 모든 응답 에러는 응답 인터셉터에서 `ApiHttpError`(`status` · `message` · `data`)로 정규화된다.
-- 화면/훅은 이 타입만 보고 상태코드로 분기(400/401/403/…). 서버 메시지는 `message`에 담김.
-- Alert 등에 보여줄 문구는 `toUserMessage(error)`로 만든다.
+- 응답을 받지 못하면 `NetworkError`, 세션 만료면 `SessionExpiredError`다(둘 다 `ApiHttpError`의 하위 타입).
+- 화면/훅은 `hasStatus(error, 409)`처럼 상태코드로 분기한다. 서버 메시지는 `message`에 담김.
+- Alert 등에 보여줄 문구는 `toUserMessage(error)`로 만든다. 4xx는 서버 메시지, 5xx와 네트워크 오류는 앱에서 정한 문구를 쓴다.
 
 ## 쿼리 키 · 캐시
 
 - 키는 `queryKeys.<domain>....`만 사용(문자열 배열 직접 작성 금지).
 - 무효화는 계층으로: `invalidateQueries({ queryKey: queryKeys.user.all })`.
-- 기본 `staleTime` 60s · `retry` 1 (`query-client.ts`). 도메인별로 필요하면 훅에서 개별 조정.
+- 기본 `staleTime` 60s · `retry` 1회, 네트워크 오류·5xx만 (`query-client.ts`). 도메인별로 필요하면 훅에서 개별 조정.
 
 ## 매핑 규칙 (프론트 기준 — 서버 불일치는 경계에서 흡수)
 

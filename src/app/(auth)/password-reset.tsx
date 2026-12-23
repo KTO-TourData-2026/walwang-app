@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { z } from "zod";
 
-import { ApiHttpError, toUserMessage } from "@/api/http-error";
+import { hasStatus, toUserMessage } from "@/api/http-error";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { ScreenHeader } from "@/components/ui/screen-header";
@@ -81,10 +81,7 @@ export default function PasswordResetScreen() {
       resetField("code");
       setCodeSentEmail(emailValue);
     } catch (error) {
-      if (
-        error instanceof ApiHttpError &&
-        (error.status === 400 || error.status === 429)
-      ) {
+      if (hasStatus(error, 400) || hasStatus(error, 429)) {
         setError("email", { message: error.message });
         return;
       }
@@ -111,7 +108,7 @@ export default function PasswordResetScreen() {
         );
       }, 500);
     } catch (error) {
-      if (error instanceof ApiHttpError && error.status === 400) {
+      if (hasStatus(error, 400)) {
         setError("code", {
           message:
             "코드가 올바르지 않거나 만료됐어요. 다시 확인하거나 재전송해주세요.",

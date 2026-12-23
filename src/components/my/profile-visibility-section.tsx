@@ -1,6 +1,6 @@
 import { Alert, StyleSheet, ToastAndroid, View } from "react-native";
 
-import { toUserMessage } from "@/api/http-error";
+import { SessionExpiredError, toUserMessage } from "@/api/http-error";
 import { ThemedText } from "@/components/themed-text";
 import { SelectChip } from "@/components/ui/select-chip";
 import { Palette, Spacing } from "@/constants/theme";
@@ -26,6 +26,7 @@ export function ProfileVisibilitySection({
       await mutation.mutateAsync(next);
       ToastAndroid.show("공개 범위를 바꿨어요.", ToastAndroid.SHORT);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       Alert.alert("공개 범위 변경 실패", toUserMessage(error));
     }
   };

@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SessionExpiredError } from "@/api/http-error";
 import { TermContentModal } from "@/components/legal/term-content-modal";
 import { Passport } from "@/components/my/passport";
 import { ProfileSummaryCard } from "@/components/my/profile-summary-card";
@@ -94,7 +95,8 @@ export default function MyScreen() {
           onPress: async () => {
             try {
               await deleteAccountMutation.mutateAsync();
-            } catch {
+            } catch (error) {
+              if (error instanceof SessionExpiredError) return;
               // 탈퇴 실패 시 계정·세션은 그대로 유지된다(deleteUser는 성공 뒤에만 토큰 정리).
               ToastAndroid.show(
                 "탈퇴에 실패했어요. 잠시 후 다시 시도해주세요.",

@@ -17,7 +17,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 
-import { ApiHttpError, toUserMessage } from "@/api/http-error";
+import { hasStatus, toUserMessage } from "@/api/http-error";
 import { TermContentModal } from "@/components/legal/term-content-modal";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
@@ -123,7 +123,7 @@ export default function KakaoSignupScreen() {
       router.dismissAll();
       router.replace("/map");
     } catch (error) {
-      if (error instanceof ApiHttpError && error.status === 409) {
+      if (hasStatus(error, 409)) {
         // 409는 이미 가입된 카카오 계정·해지된 계정일 때도 온다. 서버가 코드를 따로 주지 않아 문구로 구분한다.
         if (!error.message.includes("닉네임")) {
           Alert.alert("가입할 수 없어요", error.message, [
@@ -138,7 +138,7 @@ export default function KakaoSignupScreen() {
         }
         return;
       }
-      if (error instanceof ApiHttpError && error.status === 403) {
+      if (hasStatus(error, 403)) {
         Alert.alert(
           "가입 시간이 지났어요.",
           "카카오 로그인을 다시 진행해 주세요.",

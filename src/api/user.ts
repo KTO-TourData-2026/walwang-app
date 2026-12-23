@@ -1,13 +1,17 @@
 import {
   apiClient,
   clearTokens,
+  getAccessTokenFromResponse,
   getRefreshToken,
+  refreshTokens,
   saveTokensFromResponse,
+  setAccessToken,
+  setLoggingOut,
   setRefreshToken,
 } from "@/api/client";
 import { getDemoMode } from "@/api/demo";
 import { API_ENDPOINTS } from "@/api/endpoints";
-import { ApiHttpError } from "@/api/http-error";
+import { ApiHttpError, hasStatus } from "@/api/http-error";
 import { imageFilePart, MULTIPART_HEADERS } from "@/api/multipart";
 import type {
   EmailVerificationConfirmRequest,
@@ -79,7 +83,7 @@ export async function checkNicknameAvailable(
     });
     return true;
   } catch (error) {
-    if (error instanceof ApiHttpError && error.status === 409) {
+    if (hasStatus(error, 409)) {
       return false;
     }
     throw error;
@@ -169,17 +173,22 @@ export async function getMyProfile(): Promise<UserSummary> {
 
 // 내 정보 수정(`PATCH /user/me`). nickname은 항상, 비번 변경 시 pastPassword+newPassword를 보낸다.
 // 성공 시 서버가 refresh를 회전시켜 새 refreshToken을 준다 → 저장한다(옛 refresh로 재발급 방지).
-// access는 응답에 없다. 비번 변경으로 기존 access가 무효화되면 다음 401에서 새 refresh로 재발급된다.
+// 새 access는 응답 헤더로 온다. 헤더가 없어도 다음 401에서 새 refresh로 재발급된다.
 export async function updateMyProfile(body: UserPatchRequest): Promise<void> {
-  const { data } = await apiClient.patch<RefreshTokenResponse>(
+  const res = await apiClient.patch<RefreshTokenResponse>(
     API_ENDPOINTS.user.me,
     body,
   );
   // refresh가 없으면 저장 성공으로 볼 수 없다(옛 refresh 유지 시 이후 재발급 실패) → login/reissue처럼 던진다.
-  if (!data?.refreshToken) {
+  if (!res.data?.refreshToken) {
     throw new ApiHttpError(0, "프로필 수정 응답에 토큰이 없어요.");
   }
-  await setRefreshToken(data.refreshToken);
+  // access 저장이 실패해도 새 refresh로 재발급할 수 있게 refresh를 먼저 저장한다.
+  await setRefreshToken(res.data.refreshToken);
+  const accessToken = getAccessTokenFromResponse(res);
+  if (accessToken) {
+    await setAccessToken(accessToken);
+  }
 }
 
 export async function uploadProfileImage(uri: string): Promise<void> {
@@ -209,13 +218,30 @@ export async function updateProfileVisibility(
   await apiClient.patch(API_ENDPOINTS.user.settings, { profileVisibility });
 }
 
+async function postLogout(): Promise<void> {
+  const refreshToken = await getRefreshToken();
+  await apiClient.post(API_ENDPOINTS.user.logout, { refreshToken });
+}
+
 export async function logout(): Promise<void> {
+  setLoggingOut(true);
   // refresh 읽기 실패까지 포함해 어떤 경로로 끝나도 토큰은 정리한다(남은 토큰으로 자동 로그인 방지).
   try {
-    const refreshToken = await getRefreshToken();
-    await apiClient.post(API_ENDPOINTS.user.logout, { refreshToken });
+    try {
+      await postLogout();
+    } catch (error) {
+      if (!hasStatus(error, 401)) {
+        throw error;
+      }
+      await refreshTokens();
+      await postLogout();
+    }
   } finally {
-    await clearTokens();
+    try {
+      await clearTokens();
+    } finally {
+      setLoggingOut(false);
+    }
   }
 }
 
