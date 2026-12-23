@@ -223,6 +223,7 @@ export default function ReviewFormScreen() {
         <Button
           label={createReviewMutation.isPending ? "등록 중…" : "리뷰 등록하기"}
           variant="main"
+          shrinkLabel={false}
           disabled={!canSubmit || createReviewMutation.isPending}
           onPress={submit}
         />
