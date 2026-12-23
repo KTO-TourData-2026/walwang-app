@@ -168,6 +168,9 @@ export async function getMyProfile(): Promise<UserSummary> {
     email: data.email,
     loginType: data.loginType,
     kakaoLinked: data.kakaoLinked,
+    friendCount: data.friendCount ?? 0,
+    hasUnreadFriendRequest: data.hasUnreadFriendRequest ?? false,
+    friendCode: data.friendCode ?? null,
   };
 }
 

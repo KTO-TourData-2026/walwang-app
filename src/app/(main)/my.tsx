@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   Alert,
   Pressable,
@@ -33,6 +33,7 @@ export default function MyScreen() {
   const logoutMutation = useLogoutMutation();
   const deleteAccountMutation = useDeleteAccountMutation();
   const profileQuery = useMyProfileQuery();
+  const { refetch: refetchProfile } = profileQuery;
   const passportQuery = usePassportQuery();
   const [termModal, setTermModal] = useState<TermContentCode | null>(null);
   const {
@@ -41,6 +42,13 @@ export default function MyScreen() {
     isFetchNextPageError,
     fetchNextPage,
   } = passportQuery;
+
+  // 탭 화면은 계속 마운트되어 있어, 새 친구 요청을 알려면 들어올 때마다 조회해야 한다.
+  useFocusEffect(
+    useCallback(() => {
+      void refetchProfile({ cancelRefetch: false });
+    }, [refetchProfile]),
+  );
 
   // 여권 도장 전 페이지를 순차로 이어받아 전부 표시한다(11개 이상 대응).
   // 다음 페이지 요청이 실패하면 자동 재요청을 멈춘다(무한 재시도 방지). 사용자가
@@ -55,6 +63,14 @@ export default function MyScreen() {
   const stamps = passportQuery.data?.pages.flat() ?? [];
 
   const openReviews = () => router.push("/my/reviews");
+
+  const openFriends = () =>
+    router.push({
+      pathname: "/my/friends",
+      params: profileQuery.data?.hasUnreadFriendRequest
+        ? { tab: "received" }
+        : {},
+    });
 
   const openSettings = () => router.push("/my/edit-profile");
 
@@ -132,7 +148,7 @@ export default function MyScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* 에러는 프로필·여권 원인이 서로 달라(재시도도 별도) 섹션별로 유지한다. */}
-        {profileQuery.isError || !profileQuery.data ? (
+        {!profileQuery.data ? (
           <ErrorState
             message="프로필을 불러오지 못했어요"
             onRetry={() => profileQuery.refetch()}
@@ -142,6 +158,7 @@ export default function MyScreen() {
           <ProfileSummaryCard
             user={profileQuery.data}
             onPressReviews={openReviews}
+            onPressFriends={openFriends}
             onOpenSettings={openSettings}
           />
         )}

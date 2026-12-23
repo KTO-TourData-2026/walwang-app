@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Stack } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
@@ -10,12 +12,19 @@ import { Palette } from "@/constants/theme";
  * 화면 body의 맨 위에 렌더한다. title을 주면 헤더 타이틀을 덮어쓴다(가게명 등
  * 동적 타이틀용). 정적 타이틀은 app/_layout.tsx에서 관리한다.
  */
-export function ScreenHeader({ title }: { title?: string }) {
+export function ScreenHeader({
+  title,
+  right,
+}: {
+  title?: string;
+  right?: ReactNode;
+}) {
   return (
     <>
       <Stack.Screen
         options={{
           ...(title ? { title } : {}),
+          ...(right ? { headerRight: () => right } : {}),
           headerTitleAlign: "center",
           headerShadowVisible: false,
         }}

@@ -16,7 +16,7 @@ src/api/
   user.ts          도메인별 단일 호출 함수(예시) — store/review/course는 이 파일을 본떠 추가
 src/types/         Request/Response 타입(백엔드 합의 스펙) — api 함수가 재사용
 src/hooks/<domain>/  화면 단 react-query 훅(useXxxQuery / useXxxMutation)
-                   호출하는 API 파일과 같은 이름의 폴더(user · store · review · course)
+                   호출하는 API 파일과 같은 이름의 폴더(user · friend · store · review · course)
 src/mocks/         연동되면 도메인별로 삭제
 ```
 

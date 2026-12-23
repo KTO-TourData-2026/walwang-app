@@ -23,8 +23,12 @@ export function PublicProfileCard({ profile }: { profile: PublicProfile }) {
         </ThemedText>
         {profile.relation === "ME" ? null : (
           <View style={styles.actions}>
-            <FriendButton relation={profile.relation} />
-            <ProfileMenu nickname={profile.nickname} />
+            <FriendButton
+              userId={profile.userId}
+              relation={profile.relation}
+              friendRequestId={profile.friendRequestId}
+            />
+            <ProfileMenu userId={profile.userId} nickname={profile.nickname} />
           </View>
         )}
       </View>

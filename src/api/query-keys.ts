@@ -2,6 +2,7 @@
 // 예: queryClient.invalidateQueries({ queryKey: queryKeys.user.all })
 
 import type { CourseRecommendRequest } from "@/types/course";
+import type { FriendRequestBox } from "@/types/friend";
 
 type StoreListParams = {
   lat: number;
@@ -24,6 +25,11 @@ export const queryKeys = {
     profileReviews: (id: string) => ["user", "profile", id, "reviews"] as const,
     profilePassport: (id: string) =>
       ["user", "profile", id, "passport"] as const,
+    friends: () => ["user", "friends"] as const,
+    allFriendRequests: () => ["user", "friendRequests"] as const,
+    friendRequests: (box: FriendRequestBox) =>
+      ["user", "friendRequests", box] as const,
+    blocks: () => ["user", "blocks"] as const,
     myReviews: (page?: number) => ["user", "reviews", page] as const,
   },
   store: {

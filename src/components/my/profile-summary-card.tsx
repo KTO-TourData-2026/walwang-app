@@ -9,10 +9,12 @@ import type { UserSummary } from "@/types/user";
 export function ProfileSummaryCard({
   user,
   onPressReviews,
+  onPressFriends,
   onOpenSettings,
 }: {
   user: UserSummary;
   onPressReviews: () => void;
+  onPressFriends: () => void;
   onOpenSettings: () => void;
 }) {
   return (
@@ -66,6 +68,32 @@ export function ProfileSummaryCard({
             {user.stampCount}
           </ThemedText>
         </View>
+
+        <View style={styles.divider} />
+
+        <Pressable
+          style={styles.stat}
+          onPress={onPressFriends}
+          accessibilityRole="button"
+          accessibilityLabel={
+            user.hasUnreadFriendRequest
+              ? "친구 보기, 새 친구 요청 있음"
+              : "친구 보기"
+          }
+        >
+          <View style={styles.statLabelRow}>
+            <ThemedText type="label05" color={Palette.gray[500]}>
+              친구
+            </ThemedText>
+            {user.hasUnreadFriendRequest ? (
+              <View style={styles.unreadDot} />
+            ) : null}
+            <ChevronRight size={14} color={Palette.gray[400]} />
+          </View>
+          <ThemedText type="head03" color={Palette.gray[700]}>
+            {user.friendCount}
+          </ThemedText>
+        </Pressable>
       </View>
     </View>
   );
@@ -106,6 +134,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.half,
+  },
+  unreadDot: {
+    width: 6,
+    height: 6,
+    marginLeft: 1,
+    marginRight: -1,
+    transform: [{ translateY: -4 }],
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.error[300],
   },
   divider: {
     width: 1,

@@ -1,13 +1,25 @@
 import { useRef, useState } from "react";
 
+import { useRouter } from "expo-router";
 import { Ban, MoreVertical } from "lucide-react-native";
-import { Pressable, ToastAndroid, type View } from "react-native";
+import { Alert, Pressable, ToastAndroid, type View } from "react-native";
 
+import { SessionExpiredError } from "@/api/http-error";
 import { PopoverMenu, type MenuAnchor } from "@/components/ui/popover-menu";
 import { BlockModal } from "@/components/user/block-modal";
 import { Palette } from "@/constants/theme";
+import { useBlockUserMutation } from "@/hooks/friend/use-block-user-mutation";
+import { friendErrorMessage } from "@/utils/friend";
 
-export function ProfileMenu({ nickname }: { nickname: string }) {
+export function ProfileMenu({
+  userId,
+  nickname,
+}: {
+  userId: string;
+  nickname: string;
+}) {
+  const router = useRouter();
+  const blockMutation = useBlockUserMutation(userId);
   const buttonRef = useRef<View>(null);
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
   const [blockOpen, setBlockOpen] = useState(false);
@@ -18,10 +30,17 @@ export function ProfileMenu({ nickname }: { nickname: string }) {
     );
   };
 
-  // TODO(KAN-139): 차단 API 연결
-  const handleBlock = () => {
-    setBlockOpen(false);
-    ToastAndroid.show("차단 기능은 준비 중이에요.", ToastAndroid.SHORT);
+  const handleBlock = async () => {
+    try {
+      await blockMutation.mutateAsync();
+      setBlockOpen(false);
+      ToastAndroid.show(`${nickname}님을 차단했어요.`, ToastAndroid.SHORT);
+      router.back();
+    } catch (error) {
+      setBlockOpen(false);
+      if (error instanceof SessionExpiredError) return;
+      Alert.alert("차단 실패", friendErrorMessage(error));
+    }
   };
 
   return (
@@ -53,7 +72,12 @@ export function ProfileMenu({ nickname }: { nickname: string }) {
       <BlockModal
         nickname={nickname}
         visible={blockOpen}
-        onClose={() => setBlockOpen(false)}
+        loading={blockMutation.isPending}
+        onClose={() => {
+          if (!blockMutation.isPending) {
+            setBlockOpen(false);
+          }
+        }}
         onConfirm={handleBlock}
       />
     </>

@@ -1,9 +1,13 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback } from "react";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { MessageCircleDashed, UserX } from "lucide-react-native";
 import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { hasStatus } from "@/api/http-error";
+import { queryKeys } from "@/api/query-keys";
 import { MyReviewItem } from "@/components/review/my-review-item";
 import { ThemedText } from "@/components/themed-text";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -20,7 +24,19 @@ import type { PublicProfile } from "@/types/profile";
 export default function UserProfileScreen() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const profileQuery = usePublicProfileQuery(userId);
+  const { refetch } = profileQuery;
+
+  // 위에 쌓인 같은 사용자의 프로필에서 차단하고 돌아온 경우 다시 조회한다.
+  useFocusEffect(
+    useCallback(() => {
+      const profile = queryClient.getQueryState(queryKeys.user.profile(userId));
+      if (profile?.isInvalidated) {
+        void refetch({ cancelRefetch: false });
+      }
+    }, [queryClient, userId, refetch]),
+  );
 
   if (profileQuery.isLoading) {
     return (
