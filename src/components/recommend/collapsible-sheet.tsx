@@ -29,12 +29,15 @@ export function CollapsibleSheet({
   children,
   footer,
   onExpandedHeightChange,
+  onCollapsedHeightChange,
 }: {
   header: ReactNode;
   children: ReactNode;
   footer: ReactNode;
   /** 펼쳤을 때의 전체 높이. 지도가 시트에 가리지 않는 영역을 계산하는 데 쓴다. */
   onExpandedHeightChange: (height: number) => void;
+  /** 접으면 남은 시트의 높이, 펼치면 null. */
+  onCollapsedHeightChange: (height: number | null) => void;
 }) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -57,6 +60,7 @@ export function CollapsibleSheet({
 
   const settle = (next: boolean) => {
     setCollapsed(next);
+    onCollapsedHeightChange(next ? headerHeight.get() + fixedHeight : null);
     progress.set(withTiming(next ? 1 : 0, { duration: DURATION }));
   };
 

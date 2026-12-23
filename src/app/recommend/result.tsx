@@ -64,6 +64,7 @@ export default function RecommendResultScreen() {
   const [removedIds, setRemovedIds] = useState<string[]>([]);
 
   const [sheetHeight, setSheetHeight] = useState(0);
+  const [collapsedHeight, setCollapsedHeight] = useState<number | null>(null);
 
   const fromSaved = Boolean(params.courseId);
 
@@ -269,7 +270,8 @@ export default function RecommendResultScreen() {
             waypoints={course.waypoints}
             walkPath={course.walkPath}
             nearby={course.nearby}
-            bottomPadding={sheetHeight}
+            expandedSheetHeight={sheetHeight}
+            collapsedSheetHeight={collapsedHeight}
             onSelectWaypoint={goStore}
             onSelectNearby={goNearby}
           />
@@ -278,6 +280,7 @@ export default function RecommendResultScreen() {
 
       <CollapsibleSheet
         onExpandedHeightChange={setSheetHeight}
+        onCollapsedHeightChange={setCollapsedHeight}
         header={
           <View style={styles.header}>
             <ThemedText

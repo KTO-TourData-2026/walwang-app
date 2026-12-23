@@ -27,7 +27,9 @@ export type CourseMapProps = {
   nearby?: NearbyPlace[];
   onSelectNearby?: (place: NearbyPlace) => void;
   /** 펼친 하단 시트가 지도를 가리는 높이. */
-  bottomPadding: number;
+  expandedSheetHeight: number;
+  /** 접힌 시트의 높이. 펼친 상태면 null. */
+  collapsedSheetHeight: number | null;
 };
 
 const PATH_COLOR = Palette.main[500];
@@ -92,7 +94,8 @@ export default function CourseMap({
   onSelectWaypoint,
   nearby = [],
   onSelectNearby,
-  bottomPadding,
+  expandedSheetHeight,
+  collapsedSheetHeight,
 }: CourseMapProps) {
   const insets = useSafeAreaInsets();
   const mapRef = useRef<NaverMapViewRef>(null);
@@ -107,6 +110,7 @@ export default function CourseMap({
 
   // 시트에 가리지 않는 영역(mapPadding 안쪽)에 코스 전체가 들어오게 맞춘다.
   // 초기 카메라는 mapPadding을 반영하지 않아 지도가 준비된 뒤에 옮긴다.
+  // 시트를 접고 펼 때는 지도를 움직이지 않으려고 collapsedSheetHeight를 넣지 않는다.
   useEffect(() => {
     if (!ready || pathCoords.length === 0) {
       return;
@@ -115,7 +119,7 @@ export default function CourseMap({
       ...fitRegion([...pathCoords, ...waypoints]),
       duration: 300,
     });
-  }, [ready, pathCoords, waypoints, bottomPadding, insets.top]);
+  }, [ready, pathCoords, waypoints, expandedSheetHeight, insets.top]);
 
   // 출발 위치(isStart)는 순번에서 빼고, 실제 가게만 1부터 번호를 매긴다.
   let stepCounter = 0;
@@ -131,9 +135,11 @@ export default function CourseMap({
       style={styles.map}
       initialCamera={boundsCamera(pathCoords)}
       isShowLocationButton={false}
-      // 하단 시트가 좌하단 네이버 로고를 덮지 않게 펼친 시트 높이만큼 올린다
-      // (SDK 약관상 로고 미가림 필수). 시트를 접어도 지도가 움직이지 않게 값은 그대로 둔다.
-      mapPadding={{ top: insets.top, bottom: bottomPadding }}
+      // 좌하단 네이버 로고가 시트에 가리지 않고 시트 바로 위에 붙게 한다(SDK 약관상 로고 미가림 필수).
+      mapPadding={{
+        top: insets.top,
+        bottom: collapsedSheetHeight ?? expandedSheetHeight,
+      }}
     >
       {nearby.map((place, index) => (
         <NaverMapMarkerOverlay
