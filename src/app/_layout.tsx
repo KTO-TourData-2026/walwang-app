@@ -133,6 +133,12 @@ export default function RootLayout() {
                 name="my/edit-profile"
                 options={{ title: "프로필 편집" }}
               />
+              <Stack.Screen name="my/friends" options={{ title: "친구" }} />
+              <Stack.Screen
+                name="my/add-friend"
+                options={{ title: "친구 추가" }}
+              />
+              <Stack.Screen name="my/blocks" options={{ title: "차단 목록" }} />
               <Stack.Screen
                 name="my/licenses"
                 options={{ title: "오픈소스 라이선스" }}
