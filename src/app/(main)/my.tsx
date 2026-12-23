@@ -174,7 +174,7 @@ export default function MyScreen() {
               style={styles.passportState}
             />
           ) : (
-            <Passport stamps={stamps} onSelectStamp={openStamp} />
+            <Passport stamps={stamps} onSelectStamp={openStamp} markDiary />
           )}
         </View>
 

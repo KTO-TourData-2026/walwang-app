@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { useRouter } from "expo-router";
 import { Lock } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 
@@ -10,18 +11,26 @@ import { ErrorState } from "@/components/ui/error-state";
 import { LoadingView } from "@/components/ui/loading-view";
 import { Palette, Radius, Spacing } from "@/constants/theme";
 import { usePublicPassportQuery } from "@/hooks/profile/use-public-passport-query";
+import type { PassportSummary } from "@/types/user";
 
 export function PublicPassport({
   userId,
+  isMe,
   canView,
 }: {
   userId: string;
+  isMe: boolean;
   canView: boolean;
 }) {
-  return canView ? <PassportContent userId={userId} /> : <PrivateNotice />;
+  return canView ? (
+    <PassportContent userId={userId} isMe={isMe} />
+  ) : (
+    <PrivateNotice />
+  );
 }
 
-function PassportContent({ userId }: { userId: string }) {
+function PassportContent({ userId, isMe }: { userId: string; isMe: boolean }) {
+  const router = useRouter();
   const {
     data,
     error,
@@ -58,7 +67,24 @@ function PassportContent({ userId }: { userId: string }) {
       />
     );
   }
-  return <Passport stamps={data?.pages.flatMap((page) => page.items) ?? []} />;
+
+  const openStamp = (stamp: PassportSummary) =>
+    isMe
+      ? router.push({
+          pathname: "/my/stamp/[stampId]",
+          params: { stampId: stamp.id },
+        })
+      : router.push({
+          pathname: "/user/[userId]/stamp/[stampId]",
+          params: { userId, stampId: stamp.id },
+        });
+
+  return (
+    <Passport
+      stamps={data?.pages.flatMap((page) => page.items) ?? []}
+      onSelectStamp={openStamp}
+    />
+  );
 }
 
 function PrivateNotice() {
