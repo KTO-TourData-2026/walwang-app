@@ -1,4 +1,4 @@
-import { ApiHttpError } from "@/api/http-error";
+import { ApiHttpError, toUserMessage } from "@/api/http-error";
 
 export function isKakaoCancelled(error: unknown) {
   return (
@@ -11,6 +11,6 @@ export function isKakaoCancelled(error: unknown) {
 
 export function kakaoErrorMessage(error: unknown): string {
   return error instanceof ApiHttpError
-    ? error.message
+    ? toUserMessage(error)
     : "카카오 인증 중 문제가 생겼어요. 잠시 후 다시 시도해주세요.";
 }

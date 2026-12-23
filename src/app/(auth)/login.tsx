@@ -17,7 +17,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 
-import { ApiHttpError, toUserMessage } from "@/api/http-error";
+import { hasStatus, toUserMessage } from "@/api/http-error";
 import { KakaoLoginButton } from "@/components/auth/kakao-login-button";
 import { TermContentModal } from "@/components/legal/term-content-modal";
 import { ThemedText } from "@/components/themed-text";
@@ -66,7 +66,7 @@ export default function LoginScreen() {
       ToastAndroid.show("로그인됐어요!", ToastAndroid.SHORT);
       router.replace("/map");
     } catch (error) {
-      if (error instanceof ApiHttpError && error.status === 401) {
+      if (hasStatus(error, 401)) {
         setSubmitError("이메일 또는 비밀번호가 올바르지 않아요.");
         return;
       }
@@ -90,11 +90,7 @@ export default function LoginScreen() {
     } catch (error) {
       if (isKakaoCancelled(error)) return;
       // 409는 해지된 계정일 때도 온다. 서버가 코드를 따로 주지 않아 문구로 구분한다.
-      if (
-        error instanceof ApiHttpError &&
-        error.status === 409 &&
-        error.message.includes("이메일로 가입된")
-      ) {
+      if (hasStatus(error, 409) && error.message.includes("이메일로 가입된")) {
         Alert.alert(
           "이미 가입된 이메일이에요",
           "기존에 가입한 이메일로 로그인한 뒤, 마이페이지에서 카카오 계정을 연동해 주세요.",

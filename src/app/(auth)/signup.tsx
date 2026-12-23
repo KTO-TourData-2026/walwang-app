@@ -17,7 +17,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 
-import { ApiHttpError } from "@/api/http-error";
+import { hasStatus, isClientError, toUserMessage } from "@/api/http-error";
 import { TermContentModal } from "@/components/legal/term-content-modal";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
@@ -71,19 +71,6 @@ type SignupForm = z.infer<typeof signupSchema>;
 type EmailVerification = { email: string; token: string };
 
 const LOGO = require("@/assets/images/logo.png");
-
-function errorMessage(error: unknown): string {
-  return error instanceof ApiHttpError
-    ? error.message
-    : "네트워크 상태를 확인한 뒤 다시 시도해주세요.";
-}
-
-// 4xx는 서버가 사용자용 메시지를 담아준다(명세 공통 규약) → 인라인으로 보여줄 수 있다.
-function isClientError(error: unknown): error is ApiHttpError {
-  return (
-    error instanceof ApiHttpError && error.status >= 400 && error.status < 500
-  );
-}
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -162,7 +149,7 @@ export default function SignupScreen() {
       setVerification(null);
       ToastAndroid.show("인증번호를 보냈어요.", ToastAndroid.SHORT);
     } catch (error) {
-      if (error instanceof ApiHttpError && error.status === 409) {
+      if (hasStatus(error, 409)) {
         setError("email", { message: "이미 사용 중인 이메일이에요." });
         return;
       }
@@ -170,7 +157,7 @@ export default function SignupScreen() {
         setError("email", { message: error.message });
         return;
       }
-      Alert.alert("인증번호 발송 실패", errorMessage(error));
+      Alert.alert("인증번호 발송 실패", toUserMessage(error));
     }
   };
 
@@ -194,7 +181,7 @@ export default function SignupScreen() {
         setCodeError("유효하지 않은 인증코드입니다.");
         return;
       }
-      Alert.alert("인증 실패", errorMessage(error));
+      Alert.alert("인증 실패", toUserMessage(error));
     }
   };
 
@@ -212,7 +199,7 @@ export default function SignupScreen() {
         setCheckedNickname(null);
       }
     } catch (error) {
-      Alert.alert("확인 실패", errorMessage(error));
+      Alert.alert("확인 실패", toUserMessage(error));
     }
   };
 
@@ -241,12 +228,12 @@ export default function SignupScreen() {
       ToastAndroid.show("회원가입이 완료됐어요!", ToastAndroid.SHORT);
       router.replace("/map");
     } catch (error) {
-      if (error instanceof ApiHttpError && error.status === 409) {
+      if (hasStatus(error, 409)) {
         setError("email", { message: "이미 사용 중인 이메일이에요." });
         resetEmailVerification();
         return;
       }
-      if (error instanceof ApiHttpError && error.status === 403) {
+      if (hasStatus(error, 403)) {
         setError("email", {
           message:
             error.message || "이메일 인증이 만료됐어요. 다시 인증해주세요.",
@@ -254,7 +241,7 @@ export default function SignupScreen() {
         resetEmailVerification();
         return;
       }
-      Alert.alert("회원가입 실패", errorMessage(error));
+      Alert.alert("회원가입 실패", toUserMessage(error));
     }
   });
 

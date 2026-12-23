@@ -16,28 +16,71 @@ export class ApiHttpError extends Error {
   }
 }
 
-/** axios 에러 → ApiHttpError로 정규화. 응답 인터셉터에서 사용한다. */
-export function toApiHttpError(error: unknown): ApiHttpError {
-  // eslint-disable-next-line import/no-named-as-default-member
-  if (axios.isAxiosError(error)) {
-    const status = error.response?.status ?? 0;
-    const body = error.response?.data as { message?: string } | undefined;
-    const message =
-      body?.message ?? error.message ?? "요청을 처리하지 못했어요.";
-    return new ApiHttpError(status, message, error.response?.data);
+/** 응답을 받지 못한 실패(연결 끊김·타임아웃). */
+export class NetworkError extends ApiHttpError {
+  constructor() {
+    super(0, "네트워크 상태를 확인한 뒤 다시 시도해주세요.");
+    this.name = "NetworkError";
   }
-  if (error instanceof Error) {
-    return new ApiHttpError(0, error.message);
-  }
-  return new ApiHttpError(0, "알 수 없는 오류가 발생했어요.");
 }
 
-export function hasStatus(error: unknown, status: number): boolean {
+/** 재발급까지 거절돼 다시 로그인해야 하는 상태. 안내와 화면 이동은 루트 레이아웃이 맡는다. */
+export class SessionExpiredError extends ApiHttpError {
+  constructor() {
+    super(401, "로그인이 만료됐어요. 다시 로그인해주세요.");
+    this.name = "SessionExpiredError";
+  }
+}
+
+const UNKNOWN_ERROR_MESSAGE =
+  "요청을 처리하지 못했어요. 잠시 후 다시 시도해주세요.";
+
+/** axios 에러 → ApiHttpError로 정규화. 응답 인터셉터에서 사용한다. */
+export function toApiHttpError(error: unknown): ApiHttpError {
+  if (error instanceof ApiHttpError) {
+    return error;
+  }
+  // eslint-disable-next-line import/no-named-as-default-member
+  if (axios.isAxiosError(error)) {
+    if (!error.response) {
+      return new NetworkError();
+    }
+    const { status, data } = error.response;
+    const body = data as { message?: string } | undefined;
+    return new ApiHttpError(
+      status,
+      body?.message ?? UNKNOWN_ERROR_MESSAGE,
+      data,
+    );
+  }
+  return new ApiHttpError(0, UNKNOWN_ERROR_MESSAGE);
+}
+
+export function hasStatus(
+  error: unknown,
+  status: number,
+): error is ApiHttpError {
   return error instanceof ApiHttpError && error.status === status;
 }
 
+export function isClientError(error: unknown): error is ApiHttpError {
+  return (
+    error instanceof ApiHttpError && error.status >= 400 && error.status < 500
+  );
+}
+
+function isServerError(error: unknown): error is ApiHttpError {
+  return error instanceof ApiHttpError && error.status >= 500;
+}
+
+/** 같은 요청을 다시 보내면 성공할 수 있는 실패인지. */
+export function isRetryableError(error: unknown): boolean {
+  return error instanceof NetworkError || isServerError(error);
+}
+
 export function toUserMessage(error: unknown): string {
-  return error instanceof ApiHttpError
-    ? error.message
-    : "네트워크 상태를 확인한 뒤 다시 시도해주세요.";
+  if (isServerError(error)) {
+    return "일시적인 오류가 발생했어요. 잠시 후 다시 시도해주세요.";
+  }
+  return error instanceof ApiHttpError ? error.message : UNKNOWN_ERROR_MESSAGE;
 }
