@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { HashtagChipList } from "@/components/place/hashtag-chip";
 import { ReviewResultBadge } from "@/components/review/review-result-badge";
 import { ThemedText } from "@/components/themed-text";
+import { Avatar } from "@/components/ui/avatar";
 import { type MenuAnchor } from "@/components/ui/popover-menu";
 import { SIZE_LABEL } from "@/constants/status";
 import { Palette, Radius, Spacing } from "@/constants/theme";
@@ -22,9 +23,11 @@ import { isLoadableImageUrl } from "@/utils/stamp";
  */
 export function ReviewCard({
   review,
+  onPressAuthor,
   onMenu,
 }: {
   review: Review;
+  onPressAuthor?: () => void;
   onMenu?: (anchor: MenuAnchor) => void;
 }) {
   const menuRef = useRef<View>(null);
@@ -41,10 +44,16 @@ export function ReviewCard({
   return (
     <View style={styles.card}>
       <View style={styles.topRow}>
-        <View style={styles.authorInfo}>
-          <View style={styles.avatar}>
-            <Dog size={22} color={Palette.main[500]} />
-          </View>
+        <Pressable
+          style={styles.authorInfo}
+          onPress={onPressAuthor}
+          disabled={!onPressAuthor}
+          accessibilityRole={onPressAuthor ? "button" : undefined}
+          accessibilityLabel={
+            onPressAuthor ? `${review.nickname} 프로필 보기` : undefined
+          }
+        >
+          <Avatar url={review.author?.profileImageUrl ?? null} size={40} />
           <ThemedText
             type="subtitle03"
             color={Palette.gray[700]}
@@ -59,7 +68,7 @@ export function ReviewCard({
               {SIZE_LABEL[review.dogSize]}
             </ThemedText>
           </ThemedText>
-        </View>
+        </Pressable>
 
         <View style={styles.rightCluster}>
           <ReviewResultBadge
@@ -149,14 +158,6 @@ const styles = StyleSheet.create({
   },
   menuButton: {
     padding: Spacing.half,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255, 154, 134, 0.12)",
   },
   nameText: {
     flexShrink: 1,

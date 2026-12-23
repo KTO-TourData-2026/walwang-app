@@ -11,6 +11,7 @@ export type EmptyStateProps = {
   Icon?: LucideIcon;
   actionLabel?: string | null;
   onAction?: () => void;
+  actionStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -21,6 +22,7 @@ export function EmptyState({
   Icon = Map,
   actionLabel = "지도로 가기",
   onAction,
+  actionStyle,
   style,
 }: EmptyStateProps) {
   return (
@@ -51,7 +53,7 @@ export function EmptyState({
           label={actionLabel}
           variant="main"
           onPress={onAction}
-          style={styles.button}
+          style={[styles.button, actionStyle]}
         />
       ) : null}
     </View>

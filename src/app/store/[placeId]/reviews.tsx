@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Flag, Trash2 } from "lucide-react-native";
 import {
   ActivityIndicator,
@@ -34,6 +34,7 @@ type ReviewMenu = { anchor: MenuAnchor; reviewId: string; mine: boolean };
  */
 export default function StoreReviewsScreen() {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
 
   const { data: place } = useStoreDetailQuery(placeId);
@@ -47,6 +48,9 @@ export default function StoreReviewsScreen() {
   const [reportTarget, setReportTarget] = useState<string | null>(null);
 
   const reviews = reviewsQuery.data?.pages.flat() ?? [];
+
+  const openProfile = (userId: string) =>
+    router.push({ pathname: "/user/[userId]", params: { userId } });
 
   const openReport = () => {
     if (!menu) {
@@ -120,16 +124,22 @@ export default function StoreReviewsScreen() {
       <FlatList
         data={reviews}
         keyExtractor={(review) => review.id}
-        renderItem={({ item }) => (
-          <View style={styles.rowPad}>
-            <ReviewCard
-              review={item}
-              onMenu={(anchor) =>
-                setMenu({ anchor, reviewId: item.id, mine: item.mine })
-              }
-            />
-          </View>
-        )}
+        renderItem={({ item }) => {
+          const authorId = item.author?.userId;
+          return (
+            <View style={styles.rowPad}>
+              <ReviewCard
+                review={item}
+                onPressAuthor={
+                  authorId ? () => openProfile(authorId) : undefined
+                }
+                onMenu={(anchor) =>
+                  setMenu({ anchor, reviewId: item.id, mine: item.mine })
+                }
+              />
+            </View>
+          );
+        }}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         contentContainerStyle={[
           styles.list,

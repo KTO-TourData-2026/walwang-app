@@ -19,7 +19,7 @@ export function PassportStampView({
   stamp: PassportSummary;
   size: number;
   angle: number;
-  onPress: (stamp: PassportSummary) => void;
+  onPress?: (stamp: PassportSummary) => void;
 }) {
   // 커스텀 도장 이미지가 있으면 이미지, 아니면 기본 아이콘(강아지 얼굴). 도달 불가 목 URL·
   // 기본 발도장은 hasCustomStamp가 즉시 걸러 아이콘을 바로 띄우고(타임아웃 대기 없음),
@@ -31,8 +31,9 @@ export function PassportStampView({
   return (
     <View style={styles.wrap}>
       <Pressable
-        onPress={() => onPress(stamp)}
-        accessibilityRole="button"
+        onPress={() => onPress?.(stamp)}
+        disabled={!onPress}
+        accessibilityRole={onPress ? "button" : "image"}
         accessibilityLabel="도장"
         style={({ pressed }) => [
           styles.stamp,
