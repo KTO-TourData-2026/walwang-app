@@ -51,8 +51,10 @@ export interface StoreDetailResponse {
   lastVerifiedAt: string | null;
   sizeStatus: SizeStatusResponse[];
   thumbnailUrls: string[];
-  /** 한국관광공사 API로 검증된 반려견 동반 장소. true면 리뷰 수 무관 두 크기 모두 가능. */
+  /** 공식 출처로 검증된 반려견 동반 장소. true면 불가로 확정된 크기 외에는 가능. */
   petVerified: boolean;
+  /** 반려견 동반 정보의 출처명. 화면에 그대로 표시한다. 출처가 없으면 null. */
+  petInfoSource: string | null;
 }
 
 // ── 앱 타입 ────────────────────────────────────────────────
@@ -72,4 +74,6 @@ export interface StoreDetail extends Place {
   closeTime: string | null;
   thumbnailUrls: string[];
   sizeCounts: SizeCounts;
+  petVerified: boolean;
+  petInfoSource: string | null;
 }

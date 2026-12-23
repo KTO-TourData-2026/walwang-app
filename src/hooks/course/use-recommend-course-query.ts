@@ -16,5 +16,7 @@ export function useRecommendCourseQuery(
     queryFn: () => recommendCourse(request as CourseRecommendRequest),
     enabled: request !== null,
     staleTime: Infinity,
+    // 오래 걸리는 요청이라 자동으로 반복하지 않고, 화면의 다시 시도에 맡긴다.
+    retry: false,
   });
 }

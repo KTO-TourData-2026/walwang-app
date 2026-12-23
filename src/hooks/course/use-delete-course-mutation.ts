@@ -6,7 +6,7 @@ import { queryKeys } from "@/api/query-keys";
 import type { SavedCoursePreview } from "@/types/course";
 
 /**
- * 코스 삭제(`DELETE /course/{id}`).
+ * 코스 삭제(`DELETE /courses/{id}`).
  * 저장 목록 캐시에서 낙관적으로 제거하고 실패 시 되돌린다(장소 저장 토글 패턴 준용).
  */
 export function useDeleteCourseMutation() {

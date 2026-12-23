@@ -68,7 +68,7 @@ src/
   constants/    theme, 라벨·선택지 등
     legal/        약관·처리방침 본문(이전 버전 포함), 오픈소스 라이선스(자동 생성)
   hooks/        커스텀 훅 — 호출하는 API 파일과 같은 이름의 폴더에 둔다
-    user/ profile/ store/ review/ course/   (예: api/review.ts를 쓰는 훅 → hooks/review/)
+    user/ profile/ store/ review/ course/ search/   (예: api/review.ts를 쓰는 훅 → hooks/review/)
                   API를 호출하지 않는 공용 훅은 hooks/ 최상위
   mocks/        목 데이터 (백엔드 전까지 화면 개발용)
   stores/       zustand 스토어 등 화면 간 공유·영속 상태

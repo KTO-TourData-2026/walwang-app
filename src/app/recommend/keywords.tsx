@@ -2,12 +2,20 @@ import { useState, type ReactNode } from "react";
 
 import { useRouter } from "expo-router";
 import { HelpCircle } from "lucide-react-native";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SentenceTagField } from "@/components/recommend/sentence-tag-field";
 import { StartPointField } from "@/components/recommend/start-point-field";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { SelectChip } from "@/components/ui/select-chip";
@@ -33,6 +41,7 @@ export default function KeywordsScreen() {
   const insets = useSafeAreaInsets();
 
   const [start, setStart] = useState<StartPoint | null>(null);
+  const [includeStart, setIncludeStart] = useState(false);
   const [size, setSize] = useState<SizeKey | null>(null);
   const [purposes, setPurposes] = useState<CoursePurpose[]>([]);
   const [duration, setDuration] = useState<CourseDuration | null>(null);
@@ -54,11 +63,20 @@ export default function KeywordsScreen() {
       return prev.length >= MAX_TAGS ? prev : [...prev, value];
     });
 
-  // 출발지·크기는 필수. 지정 전에는 [코스 만들기] 비활성(위치정보 미사용 규칙).
-  const canSubmit = start !== null && size !== null;
+  const changeStart = (next: StartPoint | null) => {
+    setStart(next);
+    setIncludeStart(false);
+  };
+
+  const addFoundTags = (found: string[]) =>
+    setTags((prev) => [...new Set([...prev, ...found])].slice(0, MAX_TAGS));
+
+  // 출발지·크기·목적·시간은 필수(목적이 비면 추천 API가 400). 지정 전에는 제출 비활성.
+  const canSubmit =
+    start !== null && size !== null && purposes.length > 0 && duration !== null;
 
   const submit = () => {
-    if (!canSubmit || !start || !size) {
+    if (!canSubmit || !start || !size || !duration) {
       return;
     }
     router.push({
@@ -66,17 +84,18 @@ export default function KeywordsScreen() {
       params: {
         size,
         purposes: purposes.join(","),
-        ...(duration ? { duration } : {}),
+        duration,
         ...(tags.length > 0 ? { tags: tags.join(",") } : {}),
         startLat: String(start.latitude),
         startLng: String(start.longitude),
         startLabel: start.label,
+        ...(includeStart ? { startStoreId: start.storeId } : {}),
       },
     });
   };
 
   return (
-    <View style={styles.root}>
+    <KeyboardAvoidingView style={styles.root} behavior="padding">
       <ScreenHeader />
 
       <ScrollView
@@ -87,9 +106,16 @@ export default function KeywordsScreen() {
         <FormField title="출발 위치" required>
           <StartPointField
             value={start}
-            onChange={setStart}
-            onClear={() => setStart(null)}
+            onChange={changeStart}
+            onClear={() => changeStart(null)}
           />
+          {start ? (
+            <Checkbox
+              label="이 가게도 코스에 넣기"
+              checked={includeStart}
+              onChange={setIncludeStart}
+            />
+          ) : null}
         </FormField>
 
         <FormField title="크기" required>
@@ -105,7 +131,7 @@ export default function KeywordsScreen() {
           </View>
         </FormField>
 
-        <FormField title="목적" caption="복수 선택">
+        <FormField title="목적" required caption="복수 선택">
           <View style={styles.chipRow}>
             {PURPOSE_ORDER.map((value) => (
               <SelectChip
@@ -120,6 +146,7 @@ export default function KeywordsScreen() {
 
         <FormField
           title="시간"
+          required
           trailing={
             <Pressable
               onPress={() => setHintOpen((prev) => !prev)}
@@ -165,26 +192,30 @@ export default function KeywordsScreen() {
           ) : null}
         </FormField>
 
-        <FormField
-          title="해시태그"
-          caption={`복수 선택 · 최대 ${MAX_TAGS}개까지 선택 가능해요`}
-        >
-          <View style={styles.chipWrap}>
-            {KEYWORD_HASHTAGS.map((tag) => {
-              const selected = tags.includes(tag);
-              const blocked = !selected && tags.length >= MAX_TAGS;
-              return (
-                <SelectChip
-                  key={tag}
-                  label={`#${tag}`}
-                  selected={selected}
-                  onPress={() => toggleTag(tag)}
-                  disabled={blocked}
-                />
-              );
-            })}
-          </View>
-        </FormField>
+        <View style={styles.tagSection}>
+          <SentenceTagField maxTags={MAX_TAGS} onFound={addFoundTags} />
+
+          <FormField
+            title="해시태그"
+            caption={`복수 선택 · 최대 ${MAX_TAGS}개까지 선택 가능해요`}
+          >
+            <View style={styles.chipWrap}>
+              {KEYWORD_HASHTAGS.map((tag) => {
+                const selected = tags.includes(tag);
+                const blocked = !selected && tags.length >= MAX_TAGS;
+                return (
+                  <SelectChip
+                    key={tag}
+                    label={`#${tag}`}
+                    selected={selected}
+                    onPress={() => toggleTag(tag)}
+                    disabled={blocked}
+                  />
+                );
+              })}
+            </View>
+          </FormField>
+        </View>
       </ScrollView>
 
       <View
@@ -193,11 +224,12 @@ export default function KeywordsScreen() {
         <Button
           label="맞춤 코스 추천받기"
           variant="main"
+          shrinkLabel={false}
           disabled={!canSubmit}
           onPress={submit}
         />
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -222,7 +254,10 @@ const styles = StyleSheet.create({
   content: {
     gap: Spacing.four,
     padding: Spacing.four,
-    paddingBottom: Spacing.six,
+    paddingBottom: Spacing.three,
+  },
+  tagSection: {
+    gap: Spacing.three,
   },
   chipRow: {
     flexDirection: "row",

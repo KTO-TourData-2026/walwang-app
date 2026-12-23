@@ -3,13 +3,17 @@ import { File, Paths } from "expo-file-system";
 import { apiClient } from "@/api/client";
 import { getDemoMode } from "@/api/demo";
 import { API_ENDPOINTS } from "@/api/endpoints";
-import { mapCategory, toServerSize, toSizeKey } from "@/api/mappers";
+import {
+  mapCategory,
+  toServerSize,
+  toServerTags,
+  toSizeKey,
+} from "@/api/mappers";
 import {
   imageFilePart,
   MULTIPART_HEADERS,
   type FilePart,
 } from "@/api/multipart";
-import type { Hashtag } from "@/constants/hashtags";
 import type { SizeKey } from "@/types/place";
 import type {
   MyReview,
@@ -18,34 +22,10 @@ import type {
   ReviewCreateRequest,
   ReviewCreateResponse,
   ReviewReportRequest,
-  ReviewTag,
 } from "@/types/review";
 import { resizeReviewPhoto } from "@/utils/image";
 
 // review 도메인 단일 호출 함수. 서버 원본을 이 파일(경계)에서 앱 타입으로 매핑한다.
-
-// 한글 해시태그(HASHTAGS) → 서버 enum. 리뷰 등록 시 이 표로 변환해 보낸다.
-const HASHTAG_TO_REVIEW_TAG: Record<Hashtag, ReviewTag> = {
-  넓은마당: "WIDE_YARD",
-  펜스완비: "FENCED",
-  잔디밭: "LAWN",
-  뛰놀기좋아요: "GOOD_FOR_PLAY",
-  반려견전용공간: "DOG_ONLY_AREA",
-  테라스넓음: "SPACIOUS_TERRACE",
-  주차편해요: "EASY_PARKING",
-  급수대있음: "WATER_STATION",
-  배변봉투제공: "POOP_BAGS",
-  강아지방석: "DOG_CUSHION",
-  반려견메뉴: "DOG_MENU",
-  강아지식기제공: "DOG_BOWL",
-  조용해요: "QUIET",
-  한적해요: "NOT_CROWDED",
-  소심견도편해요: "SHY_DOG_FRIENDLY",
-  친구들많아요: "MANY_DOG_FRIENDS",
-  첫나들이추천: "GOOD_FIRST_OUTING",
-  오래머물기좋아요: "GOOD_FOR_LONG_STAY",
-  목줄필요해요: "LEASH_REQUIRED",
-};
 
 // JSON 객체를 캐시에 임시 파일로 써서 application/json 파일 파트로 만든다.
 // (RN FormData는 문자열 파트에 Content-Type을 못 붙여 Spring @RequestPart가 파싱하지 못한다.)
@@ -132,9 +112,7 @@ export interface CreateReviewInput {
 export async function createReview(
   input: CreateReviewInput,
 ): Promise<ReviewCreateResponse> {
-  const tags = input.tags
-    .map((tag) => HASHTAG_TO_REVIEW_TAG[tag as Hashtag])
-    .filter((tag): tag is ReviewTag => Boolean(tag));
+  const tags = toServerTags(input.tags);
 
   const body: ReviewCreateRequest = {
     storeId: input.storeId,

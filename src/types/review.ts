@@ -85,7 +85,7 @@ export interface ReviewReportRequest {
 }
 
 // 리뷰 해시태그 서버 enum(swagger ReviewCreateRequest.tags). 한글 HASHTAGS와의 매핑은
-// 경계(`src/api/review.ts`의 HASHTAG_TO_REVIEW_TAG)에서 변환한다.
+// 경계(`src/api/mappers.ts`의 HASHTAG_TO_REVIEW_TAG)에서 변환한다.
 export type ReviewTag =
   | "WIDE_YARD"
   | "FENCED"

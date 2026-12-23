@@ -71,6 +71,7 @@ TripPaw는 **리뷰 기반 신뢰도** 서비스라 시연 시점엔 실제 리�
 | 조회 | `GET /user/me/passport/{id}`    | 여권 상세 — 공간 불일치 시 404 (§4)                                    |
 | 조회 | `GET /courses/{id}`             | 코스 상세 — 공간 불일치 시 404 (§4)                                    |
 | 조회 | `POST /courses/recommend`       | 코스 추천(조회 성격)                                                   |
+| 조회 | `POST /courses/compose`         | 장소를 뺀 뒤 경로 재계산(조회 성격)                                    |
 | 쓰기 | `POST /reviews`                 | **`true`면 영수증 인증 없이 등록**                                     |
 | 쓰기 | `POST /reviews/receipt-verify`  | OCR용 — **데모에선 아예 호출하지 않는다**                              |
 | 쓰기 | `POST /stores/{id}/save`        | 장소 저장                                                              |
@@ -81,6 +82,7 @@ TripPaw는 **리뷰 기반 신뢰도** 서비스라 시연 시점엔 실제 리�
 
 - **코스 이름변경·삭제**(`PATCH`/`DELETE /courses/{id}`)는 `demo`를 붙이지 않는다.
   courseId 자체로 대상이 특정되므로 공간 구분이 불필요하다.
+- **자연어 검색**(`POST /search/parse`)은 문장을 태그로 바꾸기만 해 `demo` 파라미터가 없다.
 
 ## 4. 데이터 공간 격리 규칙 (중요)
 
