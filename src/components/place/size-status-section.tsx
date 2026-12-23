@@ -11,10 +11,17 @@ import type { PlaceStatus, SizeKey } from "@/types/place";
 export function SizeStatusSection({
   sizeStatus,
   counts,
+  verified,
+  source,
+  isNearby = false,
 }: {
   sizeStatus: Record<SizeKey, PlaceStatus>;
   /** 크기별 "동반 확인(가능)" 리뷰 수. 상세 응답 sizeCounts.possible에서 온다. */
   counts: Record<SizeKey, number>;
+  verified: boolean;
+  source: string | null;
+  /** 코스의 주변 장소. 리뷰를 받을 수 없어 리뷰 수 대신 전용 안내를 보여준다. */
+  isNearby?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -56,27 +63,38 @@ export function SizeStatusSection({
 
       {open ? (
         <View style={styles.popover}>
-          <ThemedText type="label03" color={Palette.gray[700]}>
-            소·중형견 확인 리뷰{" "}
-            <ThemedText type="subtitle04" color={Palette.main[500]}>
-              {counts.smallMedium}
+          {isNearby ? null : (
+            <ThemedText type="label03" color={Palette.gray[700]}>
+              소·중형견 확인 리뷰{" "}
+              <ThemedText type="subtitle04" color={Palette.main[500]}>
+                {counts.smallMedium}
+              </ThemedText>
+              건
+              <ThemedText type="label03" color={Palette.gray[300]}>
+                {"   ·   "}
+              </ThemedText>
+              대형견 확인 리뷰{" "}
+              <ThemedText type="subtitle04" color={Palette.main[500]}>
+                {counts.large}
+              </ThemedText>
+              건
             </ThemedText>
-            건
-            <ThemedText type="label03" color={Palette.gray[300]}>
-              {"   ·   "}
-            </ThemedText>
-            대형견 확인 리뷰{" "}
-            <ThemedText type="subtitle04" color={Palette.main[500]}>
-              {counts.large}
-            </ThemedText>
-            건
-          </ThemedText>
+          )}
 
-          <ThemedText type="label06" color={Palette.gray[500]}>
-            일정 리뷰 수를 충족시키면 상태가 확정돼요{"\n"}
-            한국관광공사 api로 검증된 장소일 경우 리뷰 수와 관계없이 가능으로
-            보여져요
-          </ThemedText>
+          <View style={styles.notice}>
+            <ThemedText type="label06" color={Palette.gray[500]}>
+              {isNearby
+                ? "공식 출처에서 반려견 동반 장소로 안내한 곳이에요."
+                : verified
+                  ? "공식 출처로 검증된 장소는 리뷰 수가 적어도 가능으로 보여져요."
+                  : "일정 리뷰 수를 충족시키면 상태가 확정돼요."}
+            </ThemedText>
+            {source ? (
+              <ThemedText type="label06" color={Palette.gray[500]}>
+                출처: {source}
+              </ThemedText>
+            ) : null}
+          </View>
         </View>
       ) : null}
     </View>
@@ -94,6 +112,12 @@ const styles = StyleSheet.create({
   },
   line: {
     flexShrink: 1,
+  },
+  // 출처가 중간에서 끊기지 않고 통째로 다음 줄로 넘어가게 한다.
+  notice: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: Spacing.one,
   },
   popover: {
     gap: Spacing.two,

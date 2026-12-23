@@ -35,6 +35,7 @@ type NearbyParams = {
   address?: string;
   category?: string;
   imageUrl?: string;
+  source?: string;
 };
 
 // 코스 인근 장소(nearby)는 storeId가 없어 서버 조회를 못 한다. 넘어온 정보만으로
@@ -47,7 +48,7 @@ function buildNearbyPlace(params: NearbyParams, id: string): StoreDetail {
     location: params.address ?? "",
     latitude: 0,
     longitude: 0,
-    // 한국관광공사 API로 검증된 장소라 리뷰가 없어도 크기 무관 동반 가능으로 본다.
+    // 공식 출처로 검증된 장소라 리뷰가 없어도 크기 무관 동반 가능으로 본다.
     sizeStatus: { smallMedium: "allowed", large: "allowed" },
     reviewCount: 0,
     lastVerifiedAt: null,
@@ -59,6 +60,8 @@ function buildNearbyPlace(params: NearbyParams, id: string): StoreDetail {
       smallMedium: { possible: 0, impossible: 0 },
       large: { possible: 0, impossible: 0 },
     },
+    petVerified: true,
+    petInfoSource: params.source ?? null,
   };
 }
 
@@ -211,6 +214,9 @@ export default function StoreDetailScreen() {
                 smallMedium: place.sizeCounts.smallMedium.possible,
                 large: place.sizeCounts.large.possible,
               }}
+              verified={place.petVerified}
+              source={place.petInfoSource}
+              isNearby={isNearby}
             />
           </View>
 
@@ -283,7 +289,12 @@ export default function StoreDetailScreen() {
             { paddingBottom: insets.bottom + Spacing.two },
           ]}
         >
-          <Button label="리뷰 쓰기" variant="main" onPress={goWrite} />
+          <Button
+            label="리뷰 쓰기"
+            variant="main"
+            shrinkLabel={false}
+            onPress={goWrite}
+          />
         </View>
       )}
     </View>

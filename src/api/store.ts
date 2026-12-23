@@ -36,6 +36,15 @@ function foldSizeStatus(
   return result;
 }
 
+// 공식 검증 장소는 미확인을 가능으로 올린다. 리뷰로 불가가 확정된 크기는 그대로 둔다.
+function applyVerified(
+  status: Record<SizeKey, PlaceStatus>,
+): Record<SizeKey, PlaceStatus> {
+  const lift = (value: PlaceStatus) =>
+    value === "unknown" ? "allowed" : value;
+  return { smallMedium: lift(status.smallMedium), large: lift(status.large) };
+}
+
 function foldSizeCounts(list: SizeStatusResponse[] | undefined): SizeCounts {
   const result: SizeCounts = {
     smallMedium: { possible: 0, impossible: 0 },
@@ -71,9 +80,8 @@ function mapStoreDetail(res: StoreDetailResponse): StoreDetail {
     location: res.address,
     latitude: res.geog?.lat ?? 0,
     longitude: res.geog?.lng ?? 0,
-    // 한국관광공사 공식 검증(petVerified) 장소는 리뷰 수와 무관하게 두 크기 모두 가능으로 표시한다.
     sizeStatus: petVerified
-      ? { smallMedium: "allowed", large: "allowed" }
+      ? applyVerified(foldSizeStatus(res.sizeStatus))
       : foldSizeStatus(res.sizeStatus),
     // reviewCount는 서버에 없어 확인 리뷰(가능+불가) 합으로 파생한다.
     reviewCount: (res.possibleCount ?? 0) + (res.impossibleCount ?? 0),
@@ -83,6 +91,8 @@ function mapStoreDetail(res: StoreDetailResponse): StoreDetail {
     closeTime: res.closeTime ?? null,
     thumbnailUrls: res.thumbnailUrls ?? [],
     sizeCounts: foldSizeCounts(res.sizeStatus),
+    petVerified,
+    petInfoSource: res.petInfoSource ?? null,
   };
 }
 
