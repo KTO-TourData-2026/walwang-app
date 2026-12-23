@@ -50,8 +50,10 @@ export const API_ENDPOINTS = {
   course: {
     recommend: "/courses/recommend",
     base: "/courses", // POST 저장
-    detail: (courseId: string) => `/courses/${courseId}`,
-    // 삭제만 /course/{id}(단수) — 다른 경로는 복수. #19에서 단수 경로 실재 확인 완료.
-    remove: (courseId: string) => `/course/${courseId}`,
+    compose: "/courses/compose", // POST 장소를 뺀 뒤 경로·거리 재계산(2~5곳)
+    detail: (courseId: string) => `/courses/${courseId}`, // GET 상세 · DELETE 삭제
+  },
+  search: {
+    parse: "/search/parse", // POST 문장 → 태그
   },
 } as const;
