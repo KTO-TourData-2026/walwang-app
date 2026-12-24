@@ -12,6 +12,7 @@ import {
 } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
+import type { PassportColors } from "@/constants/passport-colors";
 import { Palette, Radius, Spacing } from "@/constants/theme";
 import type { PassportSummary } from "@/types/user";
 
@@ -34,11 +35,14 @@ export function Passport({
   stamps,
   onSelectStamp,
   markDiary = false,
+  colors,
 }: {
   stamps: PassportSummary[];
   onSelectStamp?: (stamp: PassportSummary) => void;
   /** 일기를 쓴 도장에 연필 표시를 붙인다. */
   markDiary?: boolean;
+  /** 내 여권에만 넘긴다. 없으면 기본 색이다. */
+  colors?: PassportColors;
 }) {
   const scrollRef = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
@@ -54,6 +58,10 @@ export function Passport({
     a.createdAt.localeCompare(b.createdAt),
   );
   const pages = chunk(ordered);
+
+  // 도장이 줄어 보던 페이지가 없어지면 마지막 페이지로 맞춘다.
+  const lastPage = Math.max(0, pages.length - 1);
+  if (page > lastPage) setPage(lastPage);
 
   const onLayout = (event: LayoutChangeEvent) => {
     setWidth(event.nativeEvent.layout.width);
@@ -91,7 +99,12 @@ export function Passport({
           height: bookH,
         }}
       >
-        <PassportBook width={bookW} height={bookH} side={side} />
+        <PassportBook
+          width={bookW}
+          height={bookH}
+          side={side}
+          colors={colors}
+        />
         {pageStamps.map((stamp, index) => {
           const slot = slots[index];
           const { size, angle } = stampJitter(stamp.id);
@@ -144,7 +157,11 @@ export function Passport({
           >
             {pages.map((pageStamps, pageIndex) => (
               <View key={pageIndex} style={{ width, height: boardHeight }}>
-                {renderPage(pageStamps, pageIndex % 2 === 0 ? "left" : "right")}
+                {/* 도장마다 이미지를 여러 장 겹치므로 보이는 페이지와 양옆만 그린다. */}
+                {renderPage(
+                  Math.abs(pageIndex - page) <= 1 ? pageStamps : [],
+                  pageIndex % 2 === 0 ? "left" : "right",
+                )}
               </View>
             ))}
           </ScrollView>

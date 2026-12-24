@@ -4,11 +4,12 @@ import { Image } from "expo-image";
 import { Dog, MapPin } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { StampSticker } from "@/components/stamp/stamp-sticker";
 import { ThemedText } from "@/components/themed-text";
 import { Palette, Radius, Spacing } from "@/constants/theme";
 import type { PassportStamp } from "@/types/user";
 import { formatDateWithWeekday } from "@/utils/date";
-import { hasCustomStamp, isLoadableImageUrl } from "@/utils/stamp";
+import { isLoadableImageUrl } from "@/utils/stamp";
 
 const STAMP_SIZE = 96;
 const PIN_SIZE = 18;
@@ -21,9 +22,6 @@ export function StampSummary({
   onPressStore: () => void;
 }) {
   const [photoFailed, setPhotoFailed] = useState(false);
-  const [stampFailed, setStampFailed] = useState(false);
-  const showStamp =
-    stamp.status === "ready" && hasCustomStamp(stamp.stampUrl) && !stampFailed;
 
   return (
     <View style={styles.container}>
@@ -48,24 +46,12 @@ export function StampSummary({
           )}
         </View>
 
-        <View style={[styles.stamp, showStamp ? null : styles.stampFallback]}>
-          {showStamp ? (
-            <Image
-              source={{ uri: stamp.stampUrl as string }}
-              style={styles.image}
-              contentFit="contain"
-              cachePolicy="memory-disk"
-              transition={120}
-              accessibilityLabel="도장"
-              onError={() => setStampFailed(true)}
-            />
-          ) : (
-            <Dog
-              size={STAMP_SIZE * 0.46}
-              color={Palette.main[400]}
-              strokeWidth={1.8}
-            />
-          )}
+        <View style={styles.stamp}>
+          <StampSticker
+            stampUrl={stamp.status === "ready" ? stamp.stampUrl : null}
+            size={STAMP_SIZE}
+            fallbackStyle={styles.stampFallback}
+          />
         </View>
       </View>
 
@@ -123,10 +109,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: Spacing.three,
     bottom: Spacing.three,
-    width: STAMP_SIZE,
-    height: STAMP_SIZE,
-    alignItems: "center",
-    justifyContent: "center",
   },
   stampFallback: {
     borderRadius: Radius.pill,

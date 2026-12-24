@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
@@ -33,6 +33,7 @@ export default function ReviewFormScreen() {
   const result = useReviewDraft((state) => state.result);
   const receipt = useReviewDraft((state) => state.receipt);
   const photoUri = useReviewDraft((state) => state.photoUri);
+  const [photoRatio, setPhotoRatio] = useState(1);
   const size = useReviewDraft((state) => state.size);
   const tags = useReviewDraft((state) => state.tags);
   const content = useReviewDraft((state) => state.content);
@@ -143,13 +144,16 @@ export default function ReviewFormScreen() {
         </View>
 
         {allowed && photoUri ? (
-          <View style={styles.photoWrap}>
+          <View style={[styles.photoWrap, { aspectRatio: photoRatio }]}>
             <Image
               source={{ uri: photoUri }}
               style={styles.photo}
               contentFit="cover"
               transition={150}
               accessibilityLabel="촬영한 반려견 사진"
+              onLoad={({ source }) =>
+                setPhotoRatio(source.width / source.height)
+              }
             />
             <Pressable
               onPress={() => router.back()}
@@ -260,7 +264,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
   },
   photoWrap: {
-    height: 220,
+    width: "100%",
     borderRadius: Radius.large,
     overflow: "hidden",
     backgroundColor: Palette.gray[100],

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useFocusEffect, useRouter } from "expo-router";
+import { Palette as PaletteIcon } from "lucide-react-native";
 import {
   Alert,
   Pressable,
@@ -14,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SessionExpiredError } from "@/api/http-error";
 import { TermContentModal } from "@/components/legal/term-content-modal";
 import { Passport } from "@/components/my/passport";
+import { PassportColorModal } from "@/components/my/passport-color-modal";
 import { ProfileSummaryCard } from "@/components/my/profile-summary-card";
 import { ThemedText } from "@/components/themed-text";
 import { ErrorState } from "@/components/ui/error-state";
@@ -25,6 +27,7 @@ import { useDeleteAccountMutation } from "@/hooks/user/use-delete-account-mutati
 import { useLogoutMutation } from "@/hooks/user/use-logout-mutation";
 import { useMyProfileQuery } from "@/hooks/user/use-my-profile-query";
 import { usePassportQuery } from "@/hooks/user/use-passport-query";
+import { usePassportColors } from "@/stores/passport-colors";
 import type { PassportSummary } from "@/types/user";
 
 export default function MyScreen() {
@@ -36,12 +39,24 @@ export default function MyScreen() {
   const { refetch: refetchProfile } = profileQuery;
   const passportQuery = usePassportQuery();
   const [termModal, setTermModal] = useState<TermContentCode | null>(null);
+  const [colorModalOpen, setColorModalOpen] = useState(false);
+  const userId = profileQuery.data?.userId;
+  const passportColors = usePassportColors((state) =>
+    userId ? state.byUser[userId] : undefined,
+  );
+  const loadPassportColors = usePassportColors((state) => state.load);
+  const savePassportColors = usePassportColors((state) => state.save);
+  const removePassportColors = usePassportColors((state) => state.remove);
   const {
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage,
   } = passportQuery;
+
+  useEffect(() => {
+    if (userId) void loadPassportColors(userId);
+  }, [userId, loadPassportColors]);
 
   // 탭 화면은 계속 마운트되어 있어, 새 친구 요청을 알려면 들어올 때마다 조회해야 한다.
   useFocusEffect(
@@ -120,6 +135,7 @@ export default function MyScreen() {
               );
               return;
             }
+            if (userId) await removePassportColors(userId);
             ToastAndroid.show("탈퇴가 완료됐어요.", ToastAndroid.SHORT);
             router.replace("/login");
           },
@@ -129,7 +145,12 @@ export default function MyScreen() {
 
   // 프로필·여권 두 쿼리가 모두 준비될 때까지 화면 전체를 채우는 로딩 하나만 보인다
   // (섹션별 스피너 중복 방지). ScrollView 밖에서 그려야 flex가 먹어 진짜 중앙에 온다.
-  if (profileQuery.isLoading || passportQuery.isLoading) {
+  // 저장된 여권 색도 읽은 뒤에 그려 기본 색이 먼저 보이지 않게 한다.
+  if (
+    profileQuery.isLoading ||
+    passportQuery.isLoading ||
+    (userId && !passportColors)
+  ) {
     return (
       <View style={[styles.root, styles.loading]}>
         <LoadingView />
@@ -164,9 +185,25 @@ export default function MyScreen() {
         )}
 
         <View style={styles.passportSection}>
-          <ThemedText type="subtitle02" color={Palette.gray[700]}>
-            나의 여권
-          </ThemedText>
+          <View style={styles.passportHeader}>
+            <ThemedText type="subtitle02" color={Palette.gray[700]}>
+              나의 여권
+            </ThemedText>
+            {passportColors && !passportQuery.isError ? (
+              <Pressable
+                onPress={() => setColorModalOpen(true)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="여권 색상 바꾸기"
+                style={styles.colorButton}
+              >
+                <PaletteIcon size={16} color={Palette.gray[500]} />
+                <ThemedText type="label05" color={Palette.gray[500]}>
+                  색상
+                </ThemedText>
+              </Pressable>
+            ) : null}
+          </View>
           {passportQuery.isError ? (
             <ErrorState
               message="여권을 불러오지 못했어요"
@@ -174,7 +211,12 @@ export default function MyScreen() {
               style={styles.passportState}
             />
           ) : (
-            <Passport stamps={stamps} onSelectStamp={openStamp} markDiary />
+            <Passport
+              stamps={stamps}
+              onSelectStamp={openStamp}
+              markDiary
+              colors={passportColors}
+            />
           )}
         </View>
 
@@ -276,6 +318,15 @@ export default function MyScreen() {
         </View>
       </ScrollView>
 
+      {userId && passportColors ? (
+        <PassportColorModal
+          visible={colorModalOpen}
+          colors={passportColors}
+          onSave={(colors) => savePassportColors(userId, colors)}
+          onClose={() => setColorModalOpen(false)}
+        />
+      ) : null}
+
       <TermContentModal code={termModal} onClose={() => setTermModal(null)} />
     </>
   );
@@ -304,6 +355,16 @@ const styles = StyleSheet.create({
   },
   passportSection: {
     gap: Spacing.three,
+  },
+  passportHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  colorButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.one,
   },
   accountActions: {
     flexDirection: "row",

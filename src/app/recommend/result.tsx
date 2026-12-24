@@ -290,7 +290,7 @@ export default function RecommendResultScreen() {
                   strokeWidth={2}
                 />
                 <ThemedText type="label04" color={Palette.gray[500]}>
-                  도보 약 {formatWalkTime(course.totalTime)}
+                  총 약 {formatWalkTime(course.totalTime)}
                 </ThemedText>
               </View>
             </View>
