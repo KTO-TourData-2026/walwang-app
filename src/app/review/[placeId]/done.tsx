@@ -1,12 +1,9 @@
-import { useState } from "react";
-
-import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { Dog } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AlternativePlaceCard } from "@/components/review/alternative-place-card";
+import { StampSticker } from "@/components/stamp/stamp-sticker";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -17,7 +14,8 @@ import { useAlternativeStoresQuery } from "@/hooks/store/use-alternative-stores-
 import { useStoreDetailQuery } from "@/hooks/store/use-store-detail-query";
 import { useDemoMode } from "@/stores/demo-mode";
 import { useReviewDraft } from "@/stores/review-draft";
-import { hasCustomStamp } from "@/utils/stamp";
+
+const STAMP_SIZE = 180;
 
 export default function ReviewDoneScreen() {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
@@ -33,9 +31,6 @@ export default function ReviewDoneScreen() {
   const storeQuery = useStoreDetailQuery(placeId);
   const placeName = storeQuery.data?.name ?? "이 가게";
   const allowed = result === "allowed";
-
-  // 도장 이미지 로드 실패(404·네트워크) 시 기본 아이콘으로 폴백한다(expo-image는 자동 폴백 없음).
-  const [stampFailed, setStampFailed] = useState(false);
 
   // 데모 리뷰는 판정·집계에서 제외되고 본인에게만 보인다(§6-3). 완료 화면에 짧게 고지한다.
   const demoNotice = isDemo ? (
@@ -110,18 +105,12 @@ export default function ReviewDoneScreen() {
             </Pressable>
 
             <View style={styles.stampCircle}>
-              {hasCustomStamp(stampUrl) && !stampFailed ? (
-                <Image
-                  source={{ uri: stampUrl }}
-                  style={styles.stampImage}
-                  contentFit="cover"
-                  transition={150}
-                  accessibilityLabel="획득한 도장"
-                  onError={() => setStampFailed(true)}
-                />
-              ) : (
-                <Dog size={56} color={Palette.main[400]} strokeWidth={1.8} />
-              )}
+              <StampSticker
+                stampUrl={stampUrl}
+                size={STAMP_SIZE}
+                iconSize={56}
+                accessibilityLabel="획득한 도장"
+              />
             </View>
 
             <ThemedText type="subtitle01" color={Palette.gray[700]}>
@@ -251,18 +240,9 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   stampCircle: {
-    width: 180,
-    height: 180,
-    alignItems: "center",
-    justifyContent: "center",
     borderRadius: Radius.pill,
     backgroundColor: "rgba(255, 154, 134, 0.14)",
     marginVertical: Spacing.four,
-    overflow: "hidden",
-  },
-  stampImage: {
-    width: "100%",
-    height: "100%",
   },
   deniedGroup: {
     flex: 1,
