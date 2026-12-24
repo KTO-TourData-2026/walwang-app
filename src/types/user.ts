@@ -8,6 +8,7 @@ export type LoginType = "EMAIL" | "KAKAO";
 export type ProfileVisibility = "PUBLIC" | "FRIENDS" | "PRIVATE";
 
 export interface UserSummary {
+  userId: string;
   nickname: string;
   profileImageUrl: string | null;
   profileVisibility: ProfileVisibility;

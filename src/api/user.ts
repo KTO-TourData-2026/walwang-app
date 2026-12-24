@@ -160,6 +160,7 @@ export async function getMyProfile(): Promise<UserSummary> {
     { params: { demo: getDemoMode() } },
   );
   return {
+    userId: String(data.userId),
     nickname: data.nickname,
     profileImageUrl: data.profileImageUrl ?? null,
     profileVisibility: data.profileVisibility ?? "PRIVATE",
