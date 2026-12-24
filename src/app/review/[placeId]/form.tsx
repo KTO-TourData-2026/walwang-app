@@ -83,7 +83,7 @@ export default function ReviewFormScreen() {
         storeId: placeId,
         dogAllowed: allowed,
         dogSize: size,
-        content,
+        content: content.trim(),
         // 태그는 들어갔어요에서만 입력받는다(거절 리뷰는 빈 배열).
         tags: allowed ? tags : [],
         // 영수증 토큰·사진은 들어갔어요에서만 존재.

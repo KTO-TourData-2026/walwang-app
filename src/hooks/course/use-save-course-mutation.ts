@@ -11,7 +11,7 @@ import type { Course } from "@/types/course";
  */
 export function useSaveCourseMutation() {
   const queryClient = useQueryClient();
-  const { getKey, clearKey } = useIdempotencyKey();
+  const { getKey, clearKey } = useIdempotencyKey("course");
 
   return useMutation({
     mutationFn: (course: Course) => saveCourse(course, getKey(course)),

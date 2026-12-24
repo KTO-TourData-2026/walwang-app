@@ -54,6 +54,7 @@ src/mocks/         연동되면 도메인별로 삭제
 - `POST /reviews` · `POST /courses` · `POST /passports/{id}/comments` · `POST /friends/requests`에는 `Idempotency-Key` 헤더를 보낸다. 뮤테이션 훅이 `useIdempotencyKey()`로 키를 만들어 API 함수에 넘긴다.
 - 서버는 회원별로 같은 키의 첫 성공 응답을 24시간 보관해 그대로 돌려준다. 실패 응답은 보관하지 않고, 처리 중에 같은 키가 다시 오면 409다.
 - 실패한 뒤 같은 내용을 다시 보내면 같은 키를 쓴다. 내용이 바뀌거나 성공하면 새 키를 만든다.
+  - 리뷰 등록·코스 저장은 화면을 나갔다 와도 키를 유지하고(`useIdempotencyKey("review")`), 리뷰·코스를 삭제하면 버린다. 앱을 다시 켜면 유지되지 않는다.
 - 사진을 올리는 `POST /reviews` · `POST /reviews/receipt-verify`는 제한 시간이 30초다(기본 10초).
 
 ## 쿼리 키 · 캐시

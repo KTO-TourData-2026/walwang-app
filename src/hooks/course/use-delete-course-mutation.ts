@@ -3,6 +3,7 @@ import { ToastAndroid } from "react-native";
 
 import { deleteCourse } from "@/api/course";
 import { queryKeys } from "@/api/query-keys";
+import { clearSharedIdempotencyKey } from "@/hooks/use-idempotency-key";
 import type { SavedCoursePreview } from "@/types/course";
 import { showErrorToast } from "@/utils/error-toast";
 
@@ -41,6 +42,7 @@ export function useDeleteCourseMutation() {
       showErrorToast(error, "삭제하지 못했어요.");
     },
     onSettled: () => {
+      clearSharedIdempotencyKey("course");
       queryClient.invalidateQueries({
         queryKey: queryKeys.user.savedCourses(),
       });

@@ -10,7 +10,7 @@ import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
  */
 export function useCreateReviewMutation() {
   const queryClient = useQueryClient();
-  const { getKey, clearKey } = useIdempotencyKey();
+  const { getKey, clearKey } = useIdempotencyKey("review");
 
   return useMutation({
     mutationFn: (input: CreateReviewInput) =>
