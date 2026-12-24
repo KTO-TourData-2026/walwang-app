@@ -3,15 +3,10 @@ import { useRef } from "react";
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Camera } from "lucide-react-native";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  ToastAndroid,
-  View,
-} from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { hasStatus } from "@/api/http-error";
 import { ReviewHeaderTitle } from "@/components/review/review-header-title";
 import { ReviewResultBadge } from "@/components/review/review-result-badge";
 import { ThemedText } from "@/components/themed-text";
@@ -25,6 +20,7 @@ import { Palette, Radius, Spacing } from "@/constants/theme";
 import { useCreateReviewMutation } from "@/hooks/review/use-create-review-mutation";
 import { useStoreDetailQuery } from "@/hooks/store/use-store-detail-query";
 import { useReviewDraft } from "@/stores/review-draft";
+import { showErrorToast } from "@/utils/error-toast";
 
 const MIN_CONTENT = 10;
 const MAX_CONTENT = 50;
@@ -43,6 +39,7 @@ export default function ReviewFormScreen() {
   const setSize = useReviewDraft((state) => state.setSize);
   const toggleTag = useReviewDraft((state) => state.toggleTag);
   const setContent = useReviewDraft((state) => state.setContent);
+  const resetReceipt = useReviewDraft((state) => state.resetReceipt);
   const setStampUrl = useReviewDraft((state) => state.setStampUrl);
   const createReviewMutation = useCreateReviewMutation();
   // 연타로 등록 API가 여러 번 호출되는 것 방지. isPending은 재렌더 후에야 반영돼
@@ -59,6 +56,18 @@ export default function ReviewFormScreen() {
   const canSubmit =
     prerequisitesMet && size !== null && content.trim().length >= MIN_CONTENT;
 
+  const askReceiptAgain = () => {
+    resetReceipt();
+    Alert.alert(
+      "영수증을 다시 인증해주세요",
+      "인증 유효 시간이 지났어요. 작성한 내용은 그대로 남아 있어요.",
+    );
+    router.dismissTo({
+      pathname: "/review/[placeId]/receipt",
+      params: { placeId },
+    });
+  };
+
   const submit = () => {
     if (
       !canSubmit ||
@@ -74,7 +83,7 @@ export default function ReviewFormScreen() {
         storeId: placeId,
         dogAllowed: allowed,
         dogSize: size,
-        content,
+        content: content.trim(),
         // 태그는 들어갔어요에서만 입력받는다(거절 리뷰는 빈 배열).
         tags: allowed ? tags : [],
         // 영수증 토큰·사진은 들어갔어요에서만 존재.
@@ -90,12 +99,18 @@ export default function ReviewFormScreen() {
             params: { placeId },
           });
         },
-        onError: () => {
+        onError: (error) => {
           submittingRef.current = false; // 실패 시 잠금 해제 — 다시 시도 가능.
-          ToastAndroid.show(
-            "리뷰 등록에 실패했어요. 잠시 후 다시 시도해주세요.",
-            ToastAndroid.SHORT,
-          );
+          // 403 = 영수증 토큰(30분) 만료·불일치.
+          if (allowed && hasStatus(error, 403)) {
+            askReceiptAgain();
+            return;
+          }
+          // 409는 하루 1회 제한과 처리 중인 중복 요청에 함께 쓰여 서버 문구를 보여준다.
+          showErrorToast(error, "리뷰를 등록하지 못했어요.", {
+            ...(hasStatus(error, 409) ? { 409: error.message } : {}),
+            429: "리뷰를 너무 많이 등록했어요. 잠시 후 다시 시도해주세요.",
+          });
         },
       },
     );

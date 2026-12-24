@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { Keyboard, StyleSheet, TextInput, View } from "react-native";
 
-import { ApiHttpError, toUserMessage } from "@/api/http-error";
+import { toUserMessage } from "@/api/http-error";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -19,17 +19,15 @@ const NOT_FOUND_MESSAGE =
   "문장에서 해시태그를 찾지 못했어요. 다르게 적거나 아래에서 직접 골라 주세요.";
 
 function errorMessage(error: unknown): string {
-  const status = error instanceof ApiHttpError ? error.status : 0;
-  switch (status) {
-    case 422:
-      return NOT_FOUND_MESSAGE;
-    case 429:
-      return "요청이 많아 지금은 찾을 수 없어요. 잠시 후 다시 시도하거나 아래에서 직접 골라 주세요.";
-    case 503:
-      return "지금은 문장으로 찾을 수 없어요. 아래에서 해시태그를 직접 골라 주세요.";
-    default:
-      return `해시태그를 찾지 못했어요. ${toUserMessage(error)}`;
-  }
+  return toUserMessage(
+    error,
+    {
+      422: NOT_FOUND_MESSAGE,
+      429: "요청이 많아 지금은 찾을 수 없어요. 잠시 후 다시 시도하거나 아래에서 직접 골라 주세요.",
+      503: "지금은 문장으로 찾을 수 없어요. 아래에서 해시태그를 직접 골라 주세요.",
+    },
+    "해시태그를 찾지 못했어요. ",
+  );
 }
 
 /** 문장을 해시태그로 바꿔 주는 입력란(S-10). 찾은 해시태그의 선택은 상위 화면이 맡는다. */

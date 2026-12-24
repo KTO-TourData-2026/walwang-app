@@ -24,6 +24,8 @@ export function PublicProfileCard({ profile }: { profile: PublicProfile }) {
         {profile.relation === "ME" ? null : (
           <View style={styles.actions}>
             <FriendButton
+              // 관계가 바뀌면 이전 요청의 Idempotency-Key를 버린다.
+              key={profile.relation}
               userId={profile.userId}
               relation={profile.relation}
               friendRequestId={profile.friendRequestId}

@@ -2,13 +2,7 @@ import { useMemo, useState } from "react";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Check, Footprints, Pencil } from "lucide-react-native";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  ToastAndroid,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { CollapsibleSheet } from "@/components/recommend/collapsible-sheet";
 import CourseMap from "@/components/recommend/course-map";
@@ -36,6 +30,7 @@ import {
   type NearbyPlace,
 } from "@/types/course";
 import type { SizeKey } from "@/types/place";
+import { showErrorToast } from "@/utils/error-toast";
 import { formatDistance, formatWalkTime } from "@/utils/format";
 
 /** 서버(`POST /courses/compose`)가 받는 최소 가게 수. 출발 가게도 포함해 센다. */
@@ -127,9 +122,7 @@ export default function RecommendResultScreen() {
           setSaved(true);
           setSavedModalOpen(true);
         },
-        onError: () => {
-          ToastAndroid.show("코스를 저장하지 못했어요", ToastAndroid.SHORT);
-        },
+        onError: (error) => showErrorToast(error, "코스를 저장하지 못했어요."),
       },
     );
   };
@@ -164,12 +157,8 @@ export default function RecommendResultScreen() {
           setComposedCourse(next);
           closeRemoving();
         },
-        onError: () => {
-          ToastAndroid.show(
-            "경로를 다시 계산하지 못했어요. 잠시 후 다시 시도해 주세요",
-            ToastAndroid.SHORT,
-          );
-        },
+        onError: (error) =>
+          showErrorToast(error, "경로를 다시 계산하지 못했어요."),
       },
     );
   };

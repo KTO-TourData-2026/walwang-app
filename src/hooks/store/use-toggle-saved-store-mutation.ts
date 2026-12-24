@@ -4,6 +4,7 @@ import { ToastAndroid } from "react-native";
 import { queryKeys } from "@/api/query-keys";
 import { saveStore, unsaveStore } from "@/api/store";
 import type { Place } from "@/types/place";
+import { showErrorToast } from "@/utils/error-toast";
 
 type ToggleSavedVariables = {
   storeId: string;
@@ -51,7 +52,7 @@ export function useToggleSavedStoreMutation() {
         ToastAndroid.SHORT,
       );
     },
-    onError: (_error, { nextSaved }, context) => {
+    onError: (error, { nextSaved }, context) => {
       // 조회 전 토글이라 캐시가 없던 경우(previous가 undefined)엔 낙관적으로 써넣은 값을
       // 지워 원상복구한다. 캐시가 있었으면 그 스냅샷으로 되돌린다.
       if (context?.previous === undefined) {
@@ -62,9 +63,9 @@ export function useToggleSavedStoreMutation() {
           context.previous,
         );
       }
-      ToastAndroid.show(
-        nextSaved ? "저장하지 못했어요" : "해제하지 못했어요",
-        ToastAndroid.SHORT,
+      showErrorToast(
+        error,
+        nextSaved ? "저장하지 못했어요." : "해제하지 못했어요.",
       );
     },
     onSettled: () => {

@@ -24,6 +24,7 @@ import { useDeleteReviewMutation } from "@/hooks/review/use-delete-review-mutati
 import { useReportReviewMutation } from "@/hooks/review/use-report-review-mutation";
 import { useStoreDetailQuery } from "@/hooks/store/use-store-detail-query";
 import { useStoreReviewsQuery } from "@/hooks/store/use-store-reviews-query";
+import { showErrorToast } from "@/utils/error-toast";
 
 type ReviewMenu = { anchor: MenuAnchor; reviewId: string; mine: boolean };
 
@@ -73,8 +74,12 @@ export default function StoreReviewsScreen() {
       {
         onSuccess: () =>
           ToastAndroid.show("신고가 접수됐어요", ToastAndroid.SHORT),
-        onError: () =>
-          ToastAndroid.show("신고하지 못했어요", ToastAndroid.SHORT),
+        onError: (error) =>
+          showErrorToast(error, "신고하지 못했어요.", {
+            404: "이미 삭제된 리뷰예요",
+            409: "이미 신고한 리뷰예요",
+            429: "신고를 너무 많이 했어요. 잠시 후 다시 시도해주세요.",
+          }),
       },
     );
   };
@@ -90,8 +95,7 @@ export default function StoreReviewsScreen() {
       {
         onSuccess: () =>
           ToastAndroid.show("리뷰를 삭제했어요", ToastAndroid.SHORT),
-        onError: () =>
-          ToastAndroid.show("삭제하지 못했어요", ToastAndroid.SHORT),
+        onError: (error) => showErrorToast(error, "삭제하지 못했어요."),
       },
     );
   };

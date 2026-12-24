@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 import { Send } from "lucide-react-native";
-import { Pressable, StyleSheet, ToastAndroid, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { hasStatus } from "@/api/http-error";
@@ -9,19 +9,16 @@ import { ThemedText } from "@/components/themed-text";
 import { TextField } from "@/components/ui/text-field";
 import { Palette, Radius, Spacing } from "@/constants/theme";
 import { useCreateCommentMutation } from "@/hooks/passport/use-create-comment-mutation";
+import { showErrorToast } from "@/utils/error-toast";
 
 const MAX_LENGTH = 50;
 
-function errorMessage(error: unknown): string {
-  // 차단 여부가 드러나지 않도록 403·404에 같은 문구를 쓴다.
-  if (hasStatus(error, 403) || hasStatus(error, 404)) {
-    return "볼 수 없는 도장이에요";
-  }
-  if (hasStatus(error, 429)) {
-    return "댓글을 너무 많이 남겼어요. 잠시 후 다시 시도해주세요.";
-  }
-  return "댓글을 남기지 못했어요. 잠시 후 다시 시도해주세요.";
-}
+// 차단 여부가 드러나지 않도록 403·404에 같은 문구를 쓴다.
+const ERROR_MESSAGES = {
+  403: "볼 수 없는 도장이에요",
+  404: "볼 수 없는 도장이에요",
+  429: "댓글을 너무 많이 남겼어요. 잠시 후 다시 시도해주세요.",
+};
 
 export function CommentComposer({
   passportId,
@@ -52,7 +49,7 @@ export function CommentComposer({
         onCreated();
       },
       onError: (error) => {
-        ToastAndroid.show(errorMessage(error), ToastAndroid.SHORT);
+        showErrorToast(error, "댓글을 남기지 못했어요.", ERROR_MESSAGES);
         if (hasStatus(error, 403) || hasStatus(error, 404)) {
           onUnavailable();
         }

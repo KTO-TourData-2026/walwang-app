@@ -1,4 +1,4 @@
-import { apiClient } from "@/api/client";
+import { apiClient, idempotencyHeader } from "@/api/client";
 import { getDemoMode } from "@/api/demo";
 import { API_ENDPOINTS } from "@/api/endpoints";
 import {
@@ -258,11 +258,17 @@ export async function composeCourse(
 
 // 데모 공간은 분리돼 있어 저장·조회 모두 demo=true여야 매칭된다(안 맞으면 404).
 // 응답은 courseId만 → 상세는 재조회로 렌더한다.
-export async function saveCourse(course: Course): Promise<string> {
+export async function saveCourse(
+  course: Course,
+  idempotencyKey: string,
+): Promise<string> {
   const { data } = await apiClient.post<CourseCreateResponse>(
     API_ENDPOINTS.course.base,
     toSaveBody(course),
-    { params: { demo: getDemoMode() } },
+    {
+      params: { demo: getDemoMode() },
+      headers: idempotencyHeader(idempotencyKey),
+    },
   );
   return String(data.courseId);
 }

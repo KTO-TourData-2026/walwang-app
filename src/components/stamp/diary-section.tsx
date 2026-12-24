@@ -8,6 +8,7 @@ import { TextField } from "@/components/ui/text-field";
 import { Palette, Radius, Spacing } from "@/constants/theme";
 import { useDeleteDiaryMutation } from "@/hooks/user/use-delete-diary-mutation";
 import { useSaveDiaryMutation } from "@/hooks/user/use-save-diary-mutation";
+import { showErrorToast } from "@/utils/error-toast";
 
 const MAX_LENGTH = 200;
 
@@ -73,8 +74,7 @@ export function DiarySection({
           deleteMutation.mutate(undefined, {
             onSuccess: () =>
               ToastAndroid.show("일기를 삭제했어요", ToastAndroid.SHORT),
-            onError: () =>
-              ToastAndroid.show("삭제하지 못했어요", ToastAndroid.SHORT),
+            onError: (error) => showErrorToast(error, "삭제하지 못했어요."),
           }),
       },
     ]);
@@ -118,11 +118,7 @@ function DiaryEditor({
         ToastAndroid.show("일기를 저장했어요", ToastAndroid.SHORT);
         onClose();
       },
-      onError: () =>
-        ToastAndroid.show(
-          "일기를 저장하지 못했어요. 잠시 후 다시 시도해주세요.",
-          ToastAndroid.SHORT,
-        ),
+      onError: (error) => showErrorToast(error, "일기를 저장하지 못했어요."),
     });
 
   return (

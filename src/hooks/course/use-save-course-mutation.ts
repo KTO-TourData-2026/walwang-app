@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { getCourseDetail, saveCourse } from "@/api/course";
 import { queryKeys } from "@/api/query-keys";
+import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 import type { Course } from "@/types/course";
 
 /**
@@ -10,10 +11,12 @@ import type { Course } from "@/types/course";
  */
 export function useSaveCourseMutation() {
   const queryClient = useQueryClient();
+  const { getKey, clearKey } = useIdempotencyKey("course");
 
   return useMutation({
-    mutationFn: (course: Course) => saveCourse(course),
+    mutationFn: (course: Course) => saveCourse(course, getKey(course)),
     onSuccess: async (courseId) => {
+      clearKey();
       queryClient.invalidateQueries({
         queryKey: queryKeys.user.savedCourses(),
       });

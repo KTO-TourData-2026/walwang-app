@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ToastAndroid } from "react-native";
 
 import { renameCourse } from "@/api/course";
 import { queryKeys } from "@/api/query-keys";
 import type { SavedCoursePreview } from "@/types/course";
+import { showErrorToast } from "@/utils/error-toast";
 
 type RenameVariables = { courseId: string; title: string };
 
@@ -31,14 +31,14 @@ export function useRenameCourseMutation() {
       );
       return { previous };
     },
-    onError: (_error, _variables, context) => {
+    onError: (error, _variables, context) => {
       if (context?.previous) {
         queryClient.setQueryData(
           queryKeys.user.savedCourses(),
           context.previous,
         );
       }
-      ToastAndroid.show("이름을 바꾸지 못했어요", ToastAndroid.SHORT);
+      showErrorToast(error, "이름을 바꾸지 못했어요.");
     },
     onSettled: () => {
       queryClient.invalidateQueries({
