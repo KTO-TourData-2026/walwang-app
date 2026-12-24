@@ -96,7 +96,7 @@ function StickerImage({
   const [stickerUri, setStickerUri] = useState(() => findSticker(stampUrl));
   const [sourceUri, setSourceUri] = useState<string | null>(null);
   const onComposed = useCallback(
-    (base64: string) => saveSticker(stampUrl, base64),
+    (base64: string) => setStickerUri(saveSticker(stampUrl, base64)),
     [stampUrl],
   );
 

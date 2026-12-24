@@ -59,6 +59,10 @@ export function Passport({
   );
   const pages = chunk(ordered);
 
+  // 도장이 줄어 보던 페이지가 없어지면 마지막 페이지로 맞춘다.
+  const lastPage = Math.max(0, pages.length - 1);
+  if (page > lastPage) setPage(lastPage);
+
   const onLayout = (event: LayoutChangeEvent) => {
     setWidth(event.nativeEvent.layout.width);
   };

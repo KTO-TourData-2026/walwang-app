@@ -20,15 +20,19 @@ export function findSticker(stampUrl: string): string | null {
   }
 }
 
-export function saveSticker(stampUrl: string, base64: string): void {
+/** 저장한 파일의 주소. 저장하지 못하면 null. */
+export function saveSticker(stampUrl: string, base64: string): string | null {
   try {
     new Directory(Paths.cache, STICKER_DIR).create({
       idempotent: true,
       intermediates: true,
     });
-    stickerFile(stampUrl).write(base64, { encoding: "base64" });
+    const file = stickerFile(stampUrl);
+    file.write(base64, { encoding: "base64" });
+    return file.uri;
   } catch (error) {
     console.warn("도장 이미지를 저장하지 못했습니다.", error);
+    return null;
   }
 }
 
