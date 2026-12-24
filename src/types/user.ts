@@ -1,11 +1,28 @@
 // 마이(플로우 D) API 스펙 초안 — `GET /user/me`, `/user/me/passport`(+`/{id}`).
 // 임의로 바꾸지 말 것: 백엔드 담당과 먼저 합의한다.
 
+// 가입 방식(로그인한 방법이 아님). 카카오를 연동한 이메일 회원도 EMAIL이다.
+export type LoginType = "EMAIL" | "KAKAO";
+
+/** 여권 공개 범위. 기본값은 PRIVATE. */
+export type ProfileVisibility = "PUBLIC" | "FRIENDS" | "PRIVATE";
+
 export interface UserSummary {
+  userId: string;
   nickname: string;
+  profileImageUrl: string | null;
+  profileVisibility: ProfileVisibility;
   reviewCount: number;
   /** 모은 도장 수(= 여권 도장 개수에서 파생). */
   stampCount: number;
+  /** 이메일 제공에 동의하지 않은 카카오 회원은 null. */
+  email: string | null;
+  loginType: LoginType;
+  /** 카카오로 가입한 회원도 true다. */
+  kakaoLinked: boolean;
+  friendCount: number;
+  hasUnreadFriendRequest: boolean;
+  friendCode: string | null;
 }
 
 export interface UserLoginRequest {
@@ -47,6 +64,33 @@ export interface UserSignUpRequest {
   verificationToken: string;
 }
 
+// 카카오 로그인 요청(명세 11.18 POST /user/oauth/kakao).
+export interface KakaoLoginRequest {
+  kakaoAccessToken: string;
+}
+
+export interface KakaoLoginResponse {
+  result: "LOGIN" | "SIGNUP_REQUIRED";
+  refreshToken?: string;
+  signupToken?: string;
+}
+
+export interface KakaoSignUpRequest {
+  signupToken: string;
+  nickname: string;
+  agreements: AgreementRequest[];
+}
+
+export type KakaoLoginResult =
+  { result: "LOGIN" } | { result: "SIGNUP_REQUIRED"; signupToken: string };
+
+// 비밀번호 재설정 요청. code는 6자리 숫자(10분 유효), newPassword는 8~64자.
+export interface PasswordResetConfirmRequest {
+  email: string;
+  code: string;
+  newPassword: string;
+}
+
 // 프로필 수정 요청(swagger UserPatchRequest). nickname은 항상 필수(비번만 바꿔도 함께 보낸다).
 // 비밀번호 변경 시에만 pastPassword+newPassword를 넣는다(newPassword 8~64).
 export interface UserPatchRequest {
@@ -62,12 +106,19 @@ export interface RefreshTokenResponse {
 
 // `GET /user/me` 서버 응답(swagger UserProfileResponse, camelCase).
 export interface UserProfileResponse {
-  userId: number;
-  email: string;
+  userId: string;
+  email: string | null;
   nickname: string;
   reviewCount: number;
   stampCount: number;
   savedStoreCount: number;
+  loginType: LoginType;
+  kakaoLinked: boolean;
+  profileImageUrl?: string | null;
+  profileVisibility?: ProfileVisibility;
+  friendCount?: number;
+  hasUnreadFriendRequest?: boolean;
+  friendCode?: string | null;
 }
 
 // 도장 생성 상태(swagger PassportStatus enum). READY=stampUrl 렌더,
@@ -80,6 +131,9 @@ export interface PassportSummaryResponse {
   stampUrl: string | null;
   status: PassportServerStatus;
   createdAt: string;
+  hasDiary: boolean;
+  commentCount: number;
+  likeCount: number;
 }
 
 // `GET /user/me/passport/{passportId}` 상세(PassportDetailResponse). 목록 필드 + 가게·원본사진.
@@ -93,6 +147,11 @@ export interface PassportDetailResponse {
   photoUrl: string | null;
   storeName: string;
   createdAt: string;
+  diary: string | null;
+  diaryUpdatedAt: string | null;
+  commentCount: number;
+  /** 내가 눌렀는지(liked)는 내 도장 응답에 없다. */
+  likeCount: number;
 }
 
 // 앱 도장 상태(서버 enum과 1:1, 경계에서 매핑).
@@ -104,6 +163,7 @@ export interface PassportSummary {
   stampUrl: string | null;
   status: PassportStatus;
   createdAt: string;
+  hasDiary: boolean;
 }
 
 // 여권 도장 상세(앱 형태). 목록 요약 + 가게·원본사진(상세 탭 시 채운다).
@@ -116,4 +176,7 @@ export interface PassportStamp {
   /** 원본 사진. 세그멘테이션 미달 시 null → 실루엣 폴백. */
   photoUrl: string | null;
   createdAt: string;
+  diary: string | null;
+  commentCount: number;
+  likeCount: number;
 }

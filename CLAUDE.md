@@ -49,19 +49,31 @@
 
 ```
 src/
-  api/          API 클라이언트 (axios 인스턴스, 인터셉터)
+  api/          API 클라이언트 (axios 인스턴스, 인터셉터) + 도메인별 호출 함수
+    mappers.ts    여러 도메인이 함께 쓰는 서버 ↔ 앱 값 변환 (크기·카테고리)
   app/          expo-router 라우트 (= 화면)
-    (auth)/       login, signup                → S-02, S-03
+    (auth)/       login, kakao-signup, password-reset → S-02, S-03, S-20  (signup은 이메일 가입용, 12/24부터 미사용)
     (main)/       map(지도), saved, my         → S-04, S-15, S-16  (+ _layout: 하단 탭)
     recommend/    keywords, result             → S-10, S-11
-    review/[placeId]/  receipt, photo, form, done → S-06, S-07, S-08, S-09
+    store/[placeId]/   index(가게 상세), reviews → S-05
+    review/[placeId]/  result, receipt, photo, form, done → S-18, S-06, S-07, S-08, S-09
+    user/[userId]/     index(사용자 프로필), stamp/[stampId](다른 사용자의 도장) → S-21, S-14
+    my/           reviews, edit-profile, friends, add-friend, blocks, licenses, stamp/[stampId](내 도장) → S-17, S-19, S-22, S-23, S-24, S-14
+    onboarding.tsx  최초 진입 시 1회 표시
     _layout.tsx   루트 레이아웃 (Provider + Stack, 스플래시 자동 숨김 차단)
     index.tsx     S-01 게이트 — 토큰 확인 후 /map 또는 /login으로 보냄
-  components/   재사용 UI (+ ui/ 하위)
-  constants/    theme 등
-  hooks/        커스텀 훅
+  components/   재사용 UI
+    ui/           특정 기능에 묶이지 않는 공용 부품 (버튼·입력칸·모달 등)
+    auth/ friend/ legal/ map/ my/ place/ recommend/ review/ saved/ stamp/ user/ demo/  기능별 컴포넌트
+  constants/    theme, 라벨·선택지 등
+    legal/        약관·처리방침 본문(이전 버전 포함), 오픈소스 라이선스(자동 생성)
+  hooks/        커스텀 훅 — 호출하는 API 파일과 같은 이름의 폴더에 둔다
+    user/ profile/ passport/ friend/ store/ review/ course/ search/   (예: api/review.ts를 쓰는 훅 → hooks/review/)
+                  API를 호출하지 않는 공용 훅은 hooks/ 최상위
   mocks/        목 데이터 (백엔드 전까지 화면 개발용)
+  stores/       zustand 스토어 등 화면 간 공유·영속 상태
   types/        API 응답 타입 (백엔드와 합의한 스펙)
+  utils/        날짜·거리 포맷, 이미지 처리, 입력 검증 규칙
 assets/         이미지·아이콘·폰트
 docs/           prd · user-flow · convention · code-style
 ```
@@ -73,7 +85,7 @@ docs/           prd · user-flow · convention · code-style
 | `@/*`        | `src/*`    |
 | `@/assets/*` | `assets/*` |
 
-예: `import { MOCK_PLACES } from "@/mocks/places"`, `import icon from "@/assets/images/home.png"`. 상대경로(`../../`)보다 alias를 우선한다.
+예: `import { Button } from "@/components/ui/button"`, `require("@/assets/images/logo.png")`. 상대경로(`../../`)보다 alias를 우선한다.
 
 ## 네이티브 설정 규칙 (중요)
 

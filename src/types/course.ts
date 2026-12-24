@@ -82,7 +82,20 @@ export interface CourseRecommendRequestBody {
   duration: ServerDuration;
   lat: number;
   lng: number;
+  /** 코스에 넣을 출발 가게. 서버가 첫 가게로 두고 추천 개수에 포함한다. */
+  startStoreId?: string;
   tags?: string[];
+}
+
+/** `POST /courses/compose` 요청 바디. 출발점은 startStoreId > lat·lng > 첫 가게 순으로 정해진다. */
+export interface CourseComposeRequestBody {
+  dogSize: ServerSize;
+  duration: ServerDuration;
+  startStoreId?: string;
+  lat?: number;
+  lng?: number;
+  /** 2~5곳, 순서 = 방문 순서. 출발 가게도 직접 넣어야 결과에 포함된다. */
+  storeIds: string[];
 }
 
 /** `POST /courses` 요청 바디(저장). */
@@ -93,6 +106,7 @@ export interface CourseSaveRequestBody {
   duration: ServerDuration;
   description?: string;
   storeIds: string[];
+  startStoreId?: string;
 }
 
 /** `POST /courses` 응답 — 저장된 코스 id만 온다(상세는 재조회). */
@@ -143,19 +157,22 @@ export interface Coordinate {
 
 /** 사용자가 검색으로 직접 지정한 출발 지점(GPS 미사용). */
 export interface StartPoint extends Coordinate {
+  storeId: string;
   /** 표시용 라벨(선택한 가게·장소명). */
   label: string;
 }
 
 /**
  * `POST /courses/recommend` 요청(앱 형태).
- * 해시태그는 서버가 선택적으로 받으므로 tags로 함께 넘긴다.
+ * tags는 한글 해시태그로 받고 api 경계에서 서버 코드로 바꾼다.
  */
 export interface CourseRecommendRequest {
   size: SizeKey;
   purposes: CoursePurpose[];
   duration: CourseDuration;
   start: Coordinate;
+  /** 출발 가게를 코스에 넣을 때만 채운다. 없으면 start는 출발 위치로만 쓰인다. */
+  startStoreId?: string;
   tags?: string[];
 }
 
@@ -207,6 +224,8 @@ export interface Course {
   size: SizeKey;
   purposes: CoursePurpose[];
   duration: CourseDuration;
+  /** 코스에 넣은 출발 가게 id. 넣지 않았거나 저장 코스를 조회한 경우 null. */
+  startStoreId: string | null;
   waypoints: CourseWaypoint[];
   /** 티맵 보행자 경로 좌표. 경로 API 실패 시 null → 순번 핀 직선 연결. */
   walkPath: Coordinate[] | null;

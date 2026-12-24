@@ -1,13 +1,18 @@
 import {
   apiClient,
   clearTokens,
+  getAccessTokenFromResponse,
   getRefreshToken,
+  refreshTokens,
+  saveTokensFromResponse,
   setAccessToken,
+  setLoggingOut,
   setRefreshToken,
 } from "@/api/client";
 import { getDemoMode } from "@/api/demo";
 import { API_ENDPOINTS } from "@/api/endpoints";
-import { ApiHttpError } from "@/api/http-error";
+import { ApiHttpError, hasStatus } from "@/api/http-error";
+import { imageFilePart, MULTIPART_HEADERS } from "@/api/multipart";
 import type {
   EmailVerificationConfirmRequest,
   EmailVerificationConfirmResponse,
@@ -17,13 +22,20 @@ import type {
   PassportStatus,
   PassportSummary,
   PassportSummaryResponse,
+  PasswordResetConfirmRequest,
+  ProfileVisibility,
   RefreshTokenResponse,
   UserLoginRequest,
   UserPatchRequest,
   UserProfileResponse,
   UserSignUpRequest,
   UserSummary,
+  KakaoLoginRequest,
+  KakaoLoginResponse,
+  KakaoLoginResult,
+  KakaoSignUpRequest,
 } from "@/types/user";
+import { resizeProfilePhoto } from "@/utils/image";
 
 const PASSPORT_STATUS_MAP: Record<PassportServerStatus, PassportStatus> = {
   PENDING: "pending",
@@ -71,7 +83,7 @@ export async function checkNicknameAvailable(
     });
     return true;
   } catch (error) {
-    if (error instanceof ApiHttpError && error.status === 409) {
+    if (hasStatus(error, 409)) {
       return false;
     }
     throw error;
@@ -84,21 +96,63 @@ export async function login(body: UserLoginRequest): Promise<void> {
     API_ENDPOINTS.user.login,
     body,
   );
-  const auth = res.headers.authorization ?? res.headers.Authorization;
-  const access =
-    typeof auth === "string" ? auth.replace(/^Bearer\s+/i, "") : null;
-  const refreshToken = res.data?.refreshToken;
-
-  // access(헤더)·refresh(바디) 둘 다 있어야 로그인 성공 — 하나라도 없으면 실패 처리.
-  if (!access || !refreshToken) {
-    throw new ApiHttpError(0, "로그인 응답에 토큰이 없어요.");
-  }
-
-  await setAccessToken(access);
-  await setRefreshToken(refreshToken);
+  await saveTokensFromResponse(res);
 }
 
-// 내 정보. swagger 응답이 camelCase(UserProfileResponse)라 필요한 필드만 추린다.
+// 카카오 로그인(POST /user/oauth/kakao). LOGIN이면 토큰 저장, SIGNUP_REQUIRED면 signupToken 반환.
+export async function kakaoLogin(
+  kakaoAccessToken: string,
+): Promise<KakaoLoginResult> {
+  const body: KakaoLoginRequest = { kakaoAccessToken };
+  const res = await apiClient.post<KakaoLoginResponse>(
+    API_ENDPOINTS.user.kakaoLogin,
+    body,
+  );
+
+  if (res.data.result === "LOGIN") {
+    await saveTokensFromResponse(res);
+    return { result: "LOGIN" };
+  }
+
+  const signupToken = res.data.signupToken;
+  if (!signupToken) {
+    throw new ApiHttpError(0, "카카오 로그인 응답에 가입 토큰이 없어요.");
+  }
+  return { result: "SIGNUP_REQUIRED", signupToken };
+}
+
+// 카카오 회원가입(POST /user/oauth/kakao/signUp). 성공 시 바로 로그인 상태가 되도록 토큰을 저장한다.
+// 403(signupToken 만료 10분)·409(닉네임 중복)는 ApiHttpError로 그대로 던진다.
+export async function kakaoSignUp(body: KakaoSignUpRequest): Promise<void> {
+  const res = await apiClient.post<KakaoLoginResponse>(
+    API_ENDPOINTS.user.kakaoSignUp,
+    body,
+  );
+  await saveTokensFromResponse(res);
+}
+
+export async function linkKakao(kakaoAccessToken: string): Promise<void> {
+  const body: KakaoLoginRequest = { kakaoAccessToken };
+  await apiClient.post(API_ENDPOINTS.user.kakaoLink, body);
+}
+
+// 카카오 쪽 연결도 서버가 끊는다(앱에서 SDK unlink를 부르지 않는다).
+export async function unlinkKakao(): Promise<void> {
+  await apiClient.delete(API_ENDPOINTS.user.kakaoLink);
+}
+
+// 가입되지 않은 이메일이어도 200이 온다.
+export async function sendPasswordResetCode(email: string): Promise<void> {
+  await apiClient.post(API_ENDPOINTS.user.passwordResetSend, { email });
+}
+
+// 코드 불일치·만료·5회 초과는 모두 400이다.
+export async function resetPassword(
+  body: PasswordResetConfirmRequest,
+): Promise<void> {
+  await apiClient.post(API_ENDPOINTS.user.passwordResetConfirm, body);
+}
+
 export async function getMyProfile(): Promise<UserSummary> {
   // 현재 모드(demo)를 붙여 리뷰 목록·여권과 같은 공간의 개수를 받는다(모드가 다르면 서로 0).
   const { data } = await apiClient.get<UserProfileResponse>(
@@ -106,34 +160,92 @@ export async function getMyProfile(): Promise<UserSummary> {
     { params: { demo: getDemoMode() } },
   );
   return {
+    userId: String(data.userId),
     nickname: data.nickname,
+    profileImageUrl: data.profileImageUrl ?? null,
+    profileVisibility: data.profileVisibility ?? "PRIVATE",
     reviewCount: data.reviewCount,
     stampCount: data.stampCount,
+    email: data.email,
+    loginType: data.loginType,
+    kakaoLinked: data.kakaoLinked,
+    friendCount: data.friendCount ?? 0,
+    hasUnreadFriendRequest: data.hasUnreadFriendRequest ?? false,
+    friendCode: data.friendCode ?? null,
   };
 }
 
 // 내 정보 수정(`PATCH /user/me`). nickname은 항상, 비번 변경 시 pastPassword+newPassword를 보낸다.
 // 성공 시 서버가 refresh를 회전시켜 새 refreshToken을 준다 → 저장한다(옛 refresh로 재발급 방지).
-// access는 응답에 없다. 비번 변경으로 기존 access가 무효화되면 다음 401에서 새 refresh로 재발급된다.
+// 새 access는 응답 헤더로 온다. 헤더가 없어도 다음 401에서 새 refresh로 재발급된다.
 export async function updateMyProfile(body: UserPatchRequest): Promise<void> {
-  const { data } = await apiClient.patch<RefreshTokenResponse>(
+  const res = await apiClient.patch<RefreshTokenResponse>(
     API_ENDPOINTS.user.me,
     body,
   );
   // refresh가 없으면 저장 성공으로 볼 수 없다(옛 refresh 유지 시 이후 재발급 실패) → login/reissue처럼 던진다.
-  if (!data?.refreshToken) {
+  if (!res.data?.refreshToken) {
     throw new ApiHttpError(0, "프로필 수정 응답에 토큰이 없어요.");
   }
-  await setRefreshToken(data.refreshToken);
+  // access 저장이 실패해도 새 refresh로 재발급할 수 있게 refresh를 먼저 저장한다.
+  await setRefreshToken(res.data.refreshToken);
+  const accessToken = getAccessTokenFromResponse(res);
+  if (accessToken) {
+    await setAccessToken(accessToken);
+  }
+}
+
+export async function uploadProfileImage(uri: string): Promise<void> {
+  let photoUri: string;
+  try {
+    photoUri = await resizeProfilePhoto(uri);
+  } catch {
+    throw new ApiHttpError(
+      0,
+      "사용할 수 없는 사진이에요. 다른 사진을 골라주세요.",
+    );
+  }
+  const form = new FormData();
+  form.append("image", imageFilePart(photoUri, "image") as unknown as Blob);
+  await apiClient.put(API_ENDPOINTS.user.profileImage, form, {
+    headers: MULTIPART_HEADERS,
+  });
+}
+
+export async function deleteProfileImage(): Promise<void> {
+  await apiClient.delete(API_ENDPOINTS.user.profileImage);
+}
+
+export async function updateProfileVisibility(
+  profileVisibility: ProfileVisibility,
+): Promise<void> {
+  await apiClient.patch(API_ENDPOINTS.user.settings, { profileVisibility });
+}
+
+async function postLogout(): Promise<void> {
+  const refreshToken = await getRefreshToken();
+  await apiClient.post(API_ENDPOINTS.user.logout, { refreshToken });
 }
 
 export async function logout(): Promise<void> {
+  setLoggingOut(true);
   // refresh 읽기 실패까지 포함해 어떤 경로로 끝나도 토큰은 정리한다(남은 토큰으로 자동 로그인 방지).
   try {
-    const refreshToken = await getRefreshToken();
-    await apiClient.post(API_ENDPOINTS.user.logout, { refreshToken });
+    try {
+      await postLogout();
+    } catch (error) {
+      if (!hasStatus(error, 401)) {
+        throw error;
+      }
+      await refreshTokens();
+      await postLogout();
+    }
   } finally {
-    await clearTokens();
+    try {
+      await clearTokens();
+    } finally {
+      setLoggingOut(false);
+    }
   }
 }
 
@@ -141,6 +253,35 @@ export async function deleteUser(): Promise<void> {
   // 탈퇴가 성공한 뒤에만 토큰을 지운다(실패 시 계정은 남아있으므로 로그인 유지).
   await apiClient.delete(API_ENDPOINTS.user.me);
   await clearTokens();
+}
+
+export function mapPassportSummary(
+  item: PassportSummaryResponse,
+): PassportSummary {
+  return {
+    id: String(item.id),
+    stampUrl: item.stampUrl ?? null,
+    status: PASSPORT_STATUS_MAP[item.status] ?? "pending",
+    createdAt: item.createdAt,
+    hasDiary: item.hasDiary,
+  };
+}
+
+export function mapPassportDetail(
+  data: Omit<PassportDetailResponse, "reviewId" | "diaryUpdatedAt">,
+): PassportStamp {
+  return {
+    id: String(data.id),
+    storeId: String(data.storeId),
+    storeName: data.storeName,
+    stampUrl: data.stampUrl ?? null,
+    status: PASSPORT_STATUS_MAP[data.status] ?? "pending",
+    photoUrl: data.photoUrl ?? null,
+    createdAt: data.createdAt,
+    diary: data.diary ?? null,
+    commentCount: data.commentCount,
+    likeCount: data.likeCount,
+  };
 }
 
 // 여권 도장 목록(`GET /user/me/passport`). storeName·photoUrl 없이 stampUrl·status만 온다.
@@ -153,12 +294,7 @@ export async function getPassport(
     API_ENDPOINTS.user.passport,
     { params: { page, size, demo: getDemoMode() } },
   );
-  return data.map((item) => ({
-    id: String(item.id),
-    stampUrl: item.stampUrl ?? null,
-    status: PASSPORT_STATUS_MAP[item.status] ?? "pending",
-    createdAt: item.createdAt,
-  }));
+  return data.map(mapPassportSummary);
 }
 
 // 여권 도장 상세(`GET /user/me/passport/{id}`). 가게·원본사진을 여기서 받아 채운다.
@@ -169,13 +305,19 @@ export async function getPassportDetail(
     API_ENDPOINTS.user.passportDetail(passportId),
     { params: { demo: getDemoMode() } },
   );
-  return {
-    id: String(data.id),
-    storeId: String(data.storeId),
-    storeName: data.storeName,
-    stampUrl: data.stampUrl ?? null,
-    status: PASSPORT_STATUS_MAP[data.status] ?? "pending",
-    photoUrl: data.photoUrl ?? null,
-    createdAt: data.createdAt,
-  };
+  return mapPassportDetail(data);
+}
+
+// 처음 쓰기와 수정이 같은 요청이다. 빈 글은 400.
+export async function saveDiary(
+  passportId: string,
+  content: string,
+): Promise<void> {
+  await apiClient.put(API_ENDPOINTS.user.passportDiary(passportId), {
+    content,
+  });
+}
+
+export async function deleteDiary(passportId: string): Promise<void> {
+  await apiClient.delete(API_ENDPOINTS.user.passportDiary(passportId));
 }

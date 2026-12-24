@@ -105,9 +105,9 @@ export function SavedCourseRow({
 
         <View style={styles.metaLine}>
           <ThemedText type="label05" color={Palette.gray[500]}>
-            {course.storeCount}지점{"   ·   "}총{" "}
+            {course.storeCount}지점{"   ·   "}총 약{" "}
             {formatDistance(course.totalDistance)}
-            {"   ·   "}도보 약 {formatWalkTime(course.totalTime)}
+            {"   ·   "}총 약 {formatWalkTime(course.totalTime)}
           </ThemedText>
         </View>
       </View>

@@ -15,7 +15,15 @@ import {
 } from "react-native";
 import { z } from "zod";
 
-import { ApiHttpError } from "@/api/http-error";
+import {
+  hasStatus,
+  SessionExpiredError,
+  toUserMessage,
+} from "@/api/http-error";
+import { KakaoEmailSection } from "@/components/my/kakao-email-section";
+import { KakaoLinkSection } from "@/components/my/kakao-link-section";
+import { ProfilePhotoSection } from "@/components/my/profile-photo-section";
+import { ProfileVisibilitySection } from "@/components/my/profile-visibility-section";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -28,25 +36,17 @@ import {
   Palette,
   Spacing,
 } from "@/constants/theme";
-import { useCheckNicknameMutation } from "@/hooks/use-check-nickname-mutation";
-import { useMyProfileQuery } from "@/hooks/use-my-profile-query";
-import { useUpdateProfileMutation } from "@/hooks/use-update-profile-mutation";
-
-function errorMessage(error: unknown): string {
-  return error instanceof ApiHttpError
-    ? error.message
-    : "네트워크 상태를 확인한 뒤 다시 시도해주세요.";
-}
+import { useCheckNicknameMutation } from "@/hooks/user/use-check-nickname-mutation";
+import { useMyProfileQuery } from "@/hooks/user/use-my-profile-query";
+import { useUpdateProfileMutation } from "@/hooks/user/use-update-profile-mutation";
+import type { UserSummary } from "@/types/user";
+import { nicknameSchema } from "@/utils/validation";
 
 // 비밀번호 3칸은 all-or-nothing — 하나라도 채우면 나머지도 검증한다(다 비면 비번 미변경).
 // 새 비밀번호는 swagger 제약(8~64)에 맞추고, 확인 일치까지 본다.
 const editProfileSchema = z
   .object({
-    nickname: z
-      .string()
-      .trim()
-      .min(2, "닉네임은 2~10자로 입력해주세요.")
-      .max(10, "닉네임은 2~10자로 입력해주세요."),
+    nickname: nicknameSchema,
     currentPassword: z.string(),
     newPassword: z.string(),
     newPasswordConfirm: z.string(),
@@ -97,7 +97,8 @@ export default function EditProfileScreen() {
     );
   }
 
-  if (profileQuery.isError || !profileQuery.data) {
+  // 연동·해제 후 재조회가 실패해도 입력 중인 폼을 유지하려고 isError 대신 data로 판단한다.
+  if (!profileQuery.data) {
     return (
       <View style={styles.root}>
         <ScreenHeader title="프로필 편집" />
@@ -111,11 +112,13 @@ export default function EditProfileScreen() {
   }
 
   // 닉네임 프리필을 위해 데이터가 준비된 뒤에만 폼을 마운트한다(defaultValues 확정).
-  return <EditProfileFormView initialNickname={profileQuery.data.nickname} />;
+  return <EditProfileFormView profile={profileQuery.data} />;
 }
 
-function EditProfileFormView({ initialNickname }: { initialNickname: string }) {
+function EditProfileFormView({ profile }: { profile: UserSummary }) {
   const router = useRouter();
+  const initialNickname = profile.nickname;
+  const isKakaoUser = profile.loginType === "KAKAO";
 
   // 마지막으로 "사용 가능"을 확인한 닉네임. 입력을 바꾸면 재확인이 필요해진다.
   const [checkedNickname, setCheckedNickname] = useState<string | null>(null);
@@ -171,7 +174,8 @@ function EditProfileFormView({ initialNickname }: { initialNickname: string }) {
         setCheckedNickname(null);
       }
     } catch (error) {
-      Alert.alert("확인 실패", errorMessage(error));
+      if (error instanceof SessionExpiredError) return;
+      Alert.alert("확인 실패", toUserMessage(error));
     }
   };
 
@@ -194,24 +198,20 @@ function EditProfileFormView({ initialNickname }: { initialNickname: string }) {
       ToastAndroid.show("변경사항을 저장했어요.", ToastAndroid.SHORT);
       router.back();
     } catch (error) {
-      // 409=닉네임 중복(재확인 유도), 비번 변경 중 400/401=현재 비번 불일치로 본다.
-      if (error instanceof ApiHttpError) {
-        if (error.status === 409) {
-          setError("nickname", { message: "이미 사용 중인 닉네임이에요." });
-          setCheckedNickname(null);
-          return;
-        }
-        if (
-          changingPassword &&
-          (error.status === 400 || error.status === 401)
-        ) {
-          setError("currentPassword", {
-            message: "현재 비밀번호가 올바르지 않아요.",
-          });
-          return;
-        }
+      if (error instanceof SessionExpiredError) return;
+      // 409=닉네임 중복(재확인 유도), 비번 변경 중 400=현재 비번 불일치로 본다.
+      if (hasStatus(error, 409)) {
+        setError("nickname", { message: "이미 사용 중인 닉네임이에요." });
+        setCheckedNickname(null);
+        return;
       }
-      Alert.alert("저장 실패", errorMessage(error));
+      if (changingPassword && hasStatus(error, 400)) {
+        setError("currentPassword", {
+          message: "현재 비밀번호가 올바르지 않아요.",
+        });
+        return;
+      }
+      Alert.alert("저장 실패", toUserMessage(error));
     }
   });
 
@@ -232,6 +232,8 @@ function EditProfileFormView({ initialNickname }: { initialNickname: string }) {
           onPress={Keyboard.dismiss}
           accessible={false}
         >
+          <ProfilePhotoSection url={profile.profileImageUrl} />
+
           <View style={styles.sectionHeading}>
             <ThemedText type="subtitle03" color={Palette.gray[700]}>
               닉네임 변경
@@ -279,77 +281,81 @@ function EditProfileFormView({ initialNickname }: { initialNickname: string }) {
             )}
           />
 
-          <View style={styles.divider} />
+          {isKakaoUser ? null : (
+            <>
+              <View style={styles.divider} />
 
-          <View style={styles.passwordSection}>
-            <ThemedText type="subtitle03" color={Palette.gray[700]}>
-              비밀번호 변경
-            </ThemedText>
-            <ThemedText type="label05" color={Palette.gray[400]}>
-              바꾸지 않으려면 비워 두세요.
-            </ThemedText>
-          </View>
+              <View style={styles.passwordSection}>
+                <ThemedText type="subtitle03" color={Palette.gray[700]}>
+                  비밀번호 변경
+                </ThemedText>
+                <ThemedText type="label05" color={Palette.gray[400]}>
+                  바꾸지 않으려면 비워 두세요.
+                </ThemedText>
+              </View>
 
-          <Controller
-            control={control}
-            name="currentPassword"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <TextField
-                label="현재 비밀번호"
-                focusColor={Palette.main[500]}
-                placeholder="현재 비밀번호"
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={errors.currentPassword?.message}
-                secureToggle
-                autoCapitalize="none"
-                autoComplete="current-password"
-                returnKeyType="done"
+              <Controller
+                control={control}
+                name="currentPassword"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <TextField
+                    label="현재 비밀번호"
+                    focusColor={Palette.main[500]}
+                    placeholder="현재 비밀번호"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={errors.currentPassword?.message}
+                    secureToggle
+                    autoCapitalize="none"
+                    autoComplete="current-password"
+                    returnKeyType="done"
+                  />
+                )}
               />
-            )}
-          />
 
-          <Controller
-            control={control}
-            name="newPassword"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <TextField
-                label="새 비밀번호"
-                focusColor={Palette.main[500]}
-                placeholder="8자 이상"
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={errors.newPassword?.message}
-                secureToggle
-                autoCapitalize="none"
-                autoComplete="new-password"
-                returnKeyType="done"
+              <Controller
+                control={control}
+                name="newPassword"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <TextField
+                    label="새 비밀번호"
+                    focusColor={Palette.main[500]}
+                    placeholder="8자 이상"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={errors.newPassword?.message}
+                    secureToggle
+                    autoCapitalize="none"
+                    autoComplete="new-password"
+                    returnKeyType="done"
+                  />
+                )}
               />
-            )}
-          />
 
-          <Controller
-            control={control}
-            name="newPasswordConfirm"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <TextField
-                label="새 비밀번호 확인"
-                focusColor={Palette.main[500]}
-                placeholder="새 비밀번호 확인"
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={errors.newPasswordConfirm?.message}
-                secureToggle
-                autoCapitalize="none"
-                autoComplete="new-password"
-                returnKeyType="done"
-                onSubmitEditing={onSubmit}
+              <Controller
+                control={control}
+                name="newPasswordConfirm"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <TextField
+                    label="새 비밀번호 확인"
+                    focusColor={Palette.main[500]}
+                    placeholder="새 비밀번호 확인"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={errors.newPasswordConfirm?.message}
+                    secureToggle
+                    autoCapitalize="none"
+                    autoComplete="new-password"
+                    returnKeyType="done"
+                    onSubmitEditing={onSubmit}
+                  />
+                )}
               />
-            )}
-          />
+            </>
+          )}
 
           <Button
             label="저장"
@@ -358,6 +364,18 @@ function EditProfileFormView({ initialNickname }: { initialNickname: string }) {
             disabled={!canSubmit}
             style={styles.submit}
           />
+
+          <View style={styles.divider} />
+
+          <ProfileVisibilitySection visibility={profile.profileVisibility} />
+
+          <View style={styles.divider} />
+
+          {isKakaoUser ? (
+            <KakaoEmailSection email={profile.email} />
+          ) : (
+            <KakaoLinkSection linked={profile.kakaoLinked} />
+          )}
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

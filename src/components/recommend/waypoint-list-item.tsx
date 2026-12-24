@@ -1,4 +1,4 @@
-import { Footprints } from "lucide-react-native";
+import { Footprints, RotateCcw, X } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
@@ -11,24 +11,55 @@ export function WaypointListItem({
   waypoint,
   stepNumber,
   isLast,
+  isStartStore = false,
+  removal,
   onPress,
 }: {
   waypoint: CourseWaypoint;
   /** 실제 가게 순번(1부터). 출발 위치면 null(번호 없음). */
   stepNumber: number | null;
   isLast: boolean;
+  /** 코스에 넣은 출발 가게면 true. "출발"로 표시하고 뺄 수 없다. */
+  isStartStore?: boolean;
+  /** 장소 빼기 모드일 때만 준다. 행을 누르면 상세 대신 선택이 바뀐다. */
+  removal?: {
+    selected: boolean;
+    disabled: boolean;
+    onToggle: (placeId: string) => void;
+  };
   onPress: (placeId: string) => void;
 }) {
   const leg = waypoint.legToNext;
   const { isStart } = waypoint;
+  const canRemove = removal !== undefined && !isStart && !isStartStore;
+  const removed = canRemove && removal?.selected === true;
+  const inactive =
+    isStart || (removal !== undefined && (!canRemove || removal.disabled));
+
+  const press = () => {
+    if (removal) {
+      removal.onToggle(waypoint.placeId);
+      return;
+    }
+    onPress(waypoint.placeId);
+  };
 
   return (
     <Pressable
-      onPress={isStart ? undefined : () => onPress(waypoint.placeId)}
-      disabled={isStart}
-      accessibilityRole={isStart ? "text" : "button"}
+      onPress={press}
+      disabled={inactive}
+      accessibilityRole={isStart ? "text" : canRemove ? "checkbox" : "button"}
+      accessibilityState={
+        canRemove
+          ? { checked: removed, disabled: inactive }
+          : { disabled: inactive }
+      }
       accessibilityLabel={
-        isStart ? "출발 위치" : `${stepNumber}번 지점 ${waypoint.name}`
+        isStart
+          ? "출발 위치"
+          : canRemove
+            ? `${waypoint.name} 빼기`
+            : `${stepNumber}번 지점 ${waypoint.name}`
       }
       style={styles.row}
     >
@@ -46,12 +77,32 @@ export function WaypointListItem({
       </View>
 
       <View style={[styles.content, isLast && styles.contentLast]}>
-        <ThemedText type="subtitle03" color={Palette.gray[700]}>
-          {isStart ? "출발 위치" : waypoint.name}
-        </ThemedText>
+        <View style={styles.nameRow}>
+          <ThemedText
+            type="subtitle03"
+            color={removed ? Palette.gray[400] : Palette.gray[700]}
+            style={[styles.name, removed && styles.removedName]}
+          >
+            {isStart ? "출발 위치" : waypoint.name}
+          </ThemedText>
+          {canRemove ? (
+            <View style={inactive && styles.iconDisabled}>
+              {removed ? (
+                <RotateCcw
+                  size={16}
+                  color={Palette.gray[400]}
+                  strokeWidth={2}
+                />
+              ) : (
+                <X size={18} color={Palette.main[500]} strokeWidth={2.5} />
+              )}
+            </View>
+          ) : null}
+        </View>
         {isStart ? null : (
           <ThemedText type="label05" color={Palette.gray[400]}>
             {CATEGORY_LABEL[waypoint.category]}
+            {isStartStore ? " · 출발" : ""}
           </ThemedText>
         )}
 
@@ -109,6 +160,20 @@ const styles = StyleSheet.create({
   },
   contentLast: {
     paddingBottom: Spacing.two,
+  },
+  removedName: {
+    textDecorationLine: "line-through",
+  },
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  name: {
+    flexShrink: 1,
+  },
+  iconDisabled: {
+    opacity: 0.3,
   },
   leg: {
     flexDirection: "row",

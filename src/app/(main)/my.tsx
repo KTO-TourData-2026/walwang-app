@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import { useRouter } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import { Palette as PaletteIcon } from "lucide-react-native";
 import {
   Alert,
   Pressable,
@@ -12,19 +12,22 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SessionExpiredError } from "@/api/http-error";
+import { TermContentModal } from "@/components/legal/term-content-modal";
 import { Passport } from "@/components/my/passport";
+import { PassportColorModal } from "@/components/my/passport-color-modal";
 import { ProfileSummaryCard } from "@/components/my/profile-summary-card";
 import { ThemedText } from "@/components/themed-text";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingView } from "@/components/ui/loading-view";
-import { TermContentModal } from "@/components/ui/term-content-modal";
 import { DATA_SOURCE_TITLE, DATA_SOURCES } from "@/constants/attribution";
-import type { TermContentCode } from "@/constants/terms";
+import type { TermContentCode } from "@/constants/legal/terms";
 import { BottomTabInset, Palette, Spacing } from "@/constants/theme";
-import { useDeleteAccountMutation } from "@/hooks/use-delete-account-mutation";
-import { useLogoutMutation } from "@/hooks/use-logout-mutation";
-import { useMyProfileQuery } from "@/hooks/use-my-profile-query";
-import { usePassportQuery } from "@/hooks/use-passport-query";
+import { useDeleteAccountMutation } from "@/hooks/user/use-delete-account-mutation";
+import { useLogoutMutation } from "@/hooks/user/use-logout-mutation";
+import { useMyProfileQuery } from "@/hooks/user/use-my-profile-query";
+import { usePassportQuery } from "@/hooks/user/use-passport-query";
+import { usePassportColors } from "@/stores/passport-colors";
 import type { PassportSummary } from "@/types/user";
 
 export default function MyScreen() {
@@ -33,14 +36,34 @@ export default function MyScreen() {
   const logoutMutation = useLogoutMutation();
   const deleteAccountMutation = useDeleteAccountMutation();
   const profileQuery = useMyProfileQuery();
+  const { refetch: refetchProfile } = profileQuery;
   const passportQuery = usePassportQuery();
   const [termModal, setTermModal] = useState<TermContentCode | null>(null);
+  const [colorModalOpen, setColorModalOpen] = useState(false);
+  const userId = profileQuery.data?.userId;
+  const passportColors = usePassportColors((state) =>
+    userId ? state.byUser[userId] : undefined,
+  );
+  const loadPassportColors = usePassportColors((state) => state.load);
+  const savePassportColors = usePassportColors((state) => state.save);
+  const removePassportColors = usePassportColors((state) => state.remove);
   const {
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage,
   } = passportQuery;
+
+  useEffect(() => {
+    if (userId) void loadPassportColors(userId);
+  }, [userId, loadPassportColors]);
+
+  // 탭 화면은 계속 마운트되어 있어, 새 친구 요청을 알려면 들어올 때마다 조회해야 한다.
+  useFocusEffect(
+    useCallback(() => {
+      void refetchProfile({ cancelRefetch: false });
+    }, [refetchProfile]),
+  );
 
   // 여권 도장 전 페이지를 순차로 이어받아 전부 표시한다(11개 이상 대응).
   // 다음 페이지 요청이 실패하면 자동 재요청을 멈춘다(무한 재시도 방지). 사용자가
@@ -55,6 +78,14 @@ export default function MyScreen() {
   const stamps = passportQuery.data?.pages.flat() ?? [];
 
   const openReviews = () => router.push("/my/reviews");
+
+  const openFriends = () =>
+    router.push({
+      pathname: "/my/friends",
+      params: profileQuery.data?.hasUnreadFriendRequest
+        ? { tab: "received" }
+        : {},
+    });
 
   const openSettings = () => router.push("/my/edit-profile");
 
@@ -95,7 +126,8 @@ export default function MyScreen() {
           onPress: async () => {
             try {
               await deleteAccountMutation.mutateAsync();
-            } catch {
+            } catch (error) {
+              if (error instanceof SessionExpiredError) return;
               // 탈퇴 실패 시 계정·세션은 그대로 유지된다(deleteUser는 성공 뒤에만 토큰 정리).
               ToastAndroid.show(
                 "탈퇴에 실패했어요. 잠시 후 다시 시도해주세요.",
@@ -103,6 +135,7 @@ export default function MyScreen() {
               );
               return;
             }
+            if (userId) await removePassportColors(userId);
             ToastAndroid.show("탈퇴가 완료됐어요.", ToastAndroid.SHORT);
             router.replace("/login");
           },
@@ -112,7 +145,12 @@ export default function MyScreen() {
 
   // 프로필·여권 두 쿼리가 모두 준비될 때까지 화면 전체를 채우는 로딩 하나만 보인다
   // (섹션별 스피너 중복 방지). ScrollView 밖에서 그려야 flex가 먹어 진짜 중앙에 온다.
-  if (profileQuery.isLoading || passportQuery.isLoading) {
+  // 저장된 여권 색도 읽은 뒤에 그려 기본 색이 먼저 보이지 않게 한다.
+  if (
+    profileQuery.isLoading ||
+    passportQuery.isLoading ||
+    (userId && !passportColors)
+  ) {
     return (
       <View style={[styles.root, styles.loading]}>
         <LoadingView />
@@ -131,7 +169,7 @@ export default function MyScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* 에러는 프로필·여권 원인이 서로 달라(재시도도 별도) 섹션별로 유지한다. */}
-        {profileQuery.isError || !profileQuery.data ? (
+        {!profileQuery.data ? (
           <ErrorState
             message="프로필을 불러오지 못했어요"
             onRetry={() => profileQuery.refetch()}
@@ -141,14 +179,31 @@ export default function MyScreen() {
           <ProfileSummaryCard
             user={profileQuery.data}
             onPressReviews={openReviews}
+            onPressFriends={openFriends}
             onOpenSettings={openSettings}
           />
         )}
 
         <View style={styles.passportSection}>
-          <ThemedText type="subtitle02" color={Palette.gray[700]}>
-            나의 여권
-          </ThemedText>
+          <View style={styles.passportHeader}>
+            <ThemedText type="subtitle02" color={Palette.gray[700]}>
+              나의 여권
+            </ThemedText>
+            {passportColors && !passportQuery.isError ? (
+              <Pressable
+                onPress={() => setColorModalOpen(true)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="여권 색상 바꾸기"
+                style={styles.colorButton}
+              >
+                <PaletteIcon size={16} color={Palette.gray[500]} />
+                <ThemedText type="label05" color={Palette.gray[500]}>
+                  색상
+                </ThemedText>
+              </Pressable>
+            ) : null}
+          </View>
           {passportQuery.isError ? (
             <ErrorState
               message="여권을 불러오지 못했어요"
@@ -156,7 +211,12 @@ export default function MyScreen() {
               style={styles.passportState}
             />
           ) : (
-            <Passport stamps={stamps} onSelectStamp={openStamp} />
+            <Passport
+              stamps={stamps}
+              onSelectStamp={openStamp}
+              markDiary
+              colors={passportColors}
+            />
           )}
         </View>
 
@@ -202,45 +262,70 @@ export default function MyScreen() {
             ))}
           </View>
 
-          <Pressable
-            onPress={() => router.push("/my/licenses")}
-            hitSlop={8}
-            accessibilityRole="button"
-            style={styles.licenseLink}
-          >
-            <ThemedText type="label05" color={Palette.gray[500]}>
-              오픈소스 라이선스
-            </ThemedText>
-            <ChevronRight size={16} color={Palette.gray[400]} strokeWidth={2} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => setTermModal("PRIVACY_POLICY")}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="개인정보 처리방침 보기"
-            style={styles.licenseLink}
-          >
-            <ThemedText type="subtitle05" color={Palette.gray[500]}>
-              개인정보 처리방침
-            </ThemedText>
-            <ChevronRight size={16} color={Palette.gray[400]} strokeWidth={2} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push("/policy-notice")}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="이용약관·개인정보 처리방침 개정 안내 보기"
-            style={styles.licenseLink}
-          >
-            <ThemedText type="subtitle05" color={Palette.gray[500]}>
-              이용약관·개인정보 처리방침 개정 안내
-            </ThemedText>
-            <ChevronRight size={16} color={Palette.gray[400]} strokeWidth={2} />
-          </Pressable>
+          {/* 좁은 화면·큰 글꼴에서도 줄바꿈 없이 한 줄을 유지하도록, 폭이 모자라면 글자를 줄인다. */}
+          <View style={styles.footerLinks}>
+            <Pressable
+              onPress={() => router.push("/my/licenses")}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={styles.footerLink}
+            >
+              <ThemedText
+                type="label05"
+                color={Palette.gray[500]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                오픈소스 라이선스
+              </ThemedText>
+            </Pressable>
+            <View style={styles.accountActionsDivider} />
+            <Pressable
+              onPress={() => setTermModal("TERMS_OF_SERVICE")}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="이용약관 보기"
+              style={styles.footerLink}
+            >
+              <ThemedText
+                type="label05"
+                color={Palette.gray[500]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                이용약관
+              </ThemedText>
+            </Pressable>
+            <View style={styles.accountActionsDivider} />
+            <Pressable
+              onPress={() => setTermModal("PRIVACY_POLICY")}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="개인정보 처리방침 보기"
+              style={styles.footerLink}
+            >
+              <ThemedText
+                type="subtitle05"
+                color={Palette.gray[500]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={styles.policyLinkText}
+              >
+                개인정보 처리방침
+              </ThemedText>
+            </Pressable>
+          </View>
         </View>
       </ScrollView>
+
+      {userId && passportColors ? (
+        <PassportColorModal
+          visible={colorModalOpen}
+          colors={passportColors}
+          onSave={(colors) => savePassportColors(userId, colors)}
+          onClose={() => setColorModalOpen(false)}
+        />
+      ) : null}
 
       <TermContentModal code={termModal} onClose={() => setTermModal(null)} />
     </>
@@ -271,6 +356,16 @@ const styles = StyleSheet.create({
   passportSection: {
     gap: Spacing.three,
   },
+  passportHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  colorButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.one,
+  },
   accountActions: {
     flexDirection: "row",
     alignSelf: "center",
@@ -295,10 +390,18 @@ const styles = StyleSheet.create({
   footerSources: {
     gap: Spacing.half,
   },
-  licenseLink: {
+  footerLinks: {
     flexDirection: "row",
+    flexWrap: "nowrap",
     alignItems: "center",
-    gap: Spacing.half,
-    marginTop: Spacing.one,
+    justifyContent: "center",
+    gap: Spacing.three,
+    marginTop: Spacing.three,
+  },
+  footerLink: {
+    flexShrink: 1,
+  },
+  policyLinkText: {
+    textDecorationLine: "underline",
   },
 });

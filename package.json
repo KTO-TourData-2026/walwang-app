@@ -1,16 +1,19 @@
 {
   "name": "walwang-app",
   "main": "expo-router/entry",
-  "version": "1.3.2",
+  "version": "2.0.0",
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.14",
     "@hookform/resolvers": "^5.7.1",
     "@mj-studio/react-native-naver-map": "2.9.0",
+    "@react-native-kakao/core": "^3.2.0",
+    "@react-native-kakao/user": "^3.2.0",
     "@tanstack/react-query": "^5.101.4",
     "axios": "^1.19.0",
     "expo": "~57.0.11",
     "expo-build-properties": "~57.0.9",
     "expo-camera": "~57.0.3",
+    "expo-clipboard": "~57.0.2",
     "expo-constants": "~57.0.9",
     "expo-file-system": "~57.0.2",
     "expo-font": "~57.0.1",
@@ -61,7 +64,7 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "licenses:generate": "node ./scripts/generate-licenses.mjs && prettier --write src/constants/oss-licenses.generated.ts",
+    "licenses:generate": "node ./scripts/generate-licenses.mjs && prettier --write src/constants/legal/oss-licenses.generated.ts",
     "prepare": "husky"
   },
   "lint-staged": {

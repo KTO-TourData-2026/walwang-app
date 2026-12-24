@@ -17,7 +17,8 @@ export const PURPOSE_ORDER: CoursePurpose[] = [
 ];
 
 export const DURATION_LABEL: Record<CourseDuration, string> = {
-  hour: "1시간",
+  // 서버 값은 SHORT. 2곳 코스가 실제로 2시간쯤 걸려 2시간으로 표시한다.
+  hour: "2시간",
   halfDay: "반나절",
   fullDay: "하루",
 };

@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Palette, Radius, Spacing } from "@/constants/theme";
-import { useStoreDetailQuery } from "@/hooks/use-store-detail-query";
+import { useStoreDetailQuery } from "@/hooks/store/use-store-detail-query";
 import { useReviewDraft, type ReviewResult } from "@/stores/review-draft";
 
 export default function ReviewResultScreen() {

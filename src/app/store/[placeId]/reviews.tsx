@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Flag, Trash2 } from "lucide-react-native";
 import {
   ActivityIndicator,
@@ -20,10 +20,11 @@ import { LoadingView } from "@/components/ui/loading-view";
 import { PopoverMenu, type MenuAnchor } from "@/components/ui/popover-menu";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { Palette, Spacing } from "@/constants/theme";
-import { useDeleteReviewMutation } from "@/hooks/use-delete-review-mutation";
-import { useReportReviewMutation } from "@/hooks/use-report-review-mutation";
-import { useStoreDetailQuery } from "@/hooks/use-store-detail-query";
-import { useStoreReviewsQuery } from "@/hooks/use-store-reviews-query";
+import { useDeleteReviewMutation } from "@/hooks/review/use-delete-review-mutation";
+import { useReportReviewMutation } from "@/hooks/review/use-report-review-mutation";
+import { useStoreDetailQuery } from "@/hooks/store/use-store-detail-query";
+import { useStoreReviewsQuery } from "@/hooks/store/use-store-reviews-query";
+import { showErrorToast } from "@/utils/error-toast";
 
 type ReviewMenu = { anchor: MenuAnchor; reviewId: string; mine: boolean };
 
@@ -34,6 +35,7 @@ type ReviewMenu = { anchor: MenuAnchor; reviewId: string; mine: boolean };
  */
 export default function StoreReviewsScreen() {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
 
   const { data: place } = useStoreDetailQuery(placeId);
@@ -47,6 +49,9 @@ export default function StoreReviewsScreen() {
   const [reportTarget, setReportTarget] = useState<string | null>(null);
 
   const reviews = reviewsQuery.data?.pages.flat() ?? [];
+
+  const openProfile = (userId: string) =>
+    router.push({ pathname: "/user/[userId]", params: { userId } });
 
   const openReport = () => {
     if (!menu) {
@@ -69,8 +74,12 @@ export default function StoreReviewsScreen() {
       {
         onSuccess: () =>
           ToastAndroid.show("신고가 접수됐어요", ToastAndroid.SHORT),
-        onError: () =>
-          ToastAndroid.show("신고하지 못했어요", ToastAndroid.SHORT),
+        onError: (error) =>
+          showErrorToast(error, "신고하지 못했어요.", {
+            404: "이미 삭제된 리뷰예요",
+            409: "이미 신고한 리뷰예요",
+            429: "신고를 너무 많이 했어요. 잠시 후 다시 시도해주세요.",
+          }),
       },
     );
   };
@@ -86,8 +95,7 @@ export default function StoreReviewsScreen() {
       {
         onSuccess: () =>
           ToastAndroid.show("리뷰를 삭제했어요", ToastAndroid.SHORT),
-        onError: () =>
-          ToastAndroid.show("삭제하지 못했어요", ToastAndroid.SHORT),
+        onError: (error) => showErrorToast(error, "삭제하지 못했어요."),
       },
     );
   };
@@ -120,16 +128,22 @@ export default function StoreReviewsScreen() {
       <FlatList
         data={reviews}
         keyExtractor={(review) => review.id}
-        renderItem={({ item }) => (
-          <View style={styles.rowPad}>
-            <ReviewCard
-              review={item}
-              onMenu={(anchor) =>
-                setMenu({ anchor, reviewId: item.id, mine: item.mine })
-              }
-            />
-          </View>
-        )}
+        renderItem={({ item }) => {
+          const authorId = item.author?.userId;
+          return (
+            <View style={styles.rowPad}>
+              <ReviewCard
+                review={item}
+                onPressAuthor={
+                  authorId ? () => openProfile(authorId) : undefined
+                }
+                onMenu={(anchor) =>
+                  setMenu({ anchor, reviewId: item.id, mine: item.mine })
+                }
+              />
+            </View>
+          );
+        }}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         contentContainerStyle={[
           styles.list,

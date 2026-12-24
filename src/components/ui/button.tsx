@@ -42,6 +42,8 @@ export type ButtonProps = Omit<PressableProps, "style" | "children"> & {
   /** small은 입력란 옆 보조 버튼(중복 확인·인증하기)용 — 글자만 한 단계 작다. 높이·너비는 style로 준다. */
   size?: "medium" | "small";
   loading?: boolean;
+  /** Android는 최소 배율을 무시해 글자가 아주 작아질 수 있어, 폭이 넉넉한 버튼은 끈다. */
+  shrinkLabel?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -50,6 +52,7 @@ export function Button({
   variant = "primary",
   size = "medium",
   loading = false,
+  shrinkLabel = true,
   disabled = false,
   style,
   ...rest
@@ -82,7 +85,7 @@ export function Button({
           type={size === "small" ? "subtitle04" : "subtitle03"}
           color={colors.text}
           numberOfLines={1}
-          adjustsFontSizeToFit
+          adjustsFontSizeToFit={shrinkLabel}
           minimumFontScale={0.85}
           maxFontSizeMultiplier={1.3}
         >

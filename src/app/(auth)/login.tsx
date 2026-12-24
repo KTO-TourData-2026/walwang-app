@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Image } from "expo-image";
-import { Link, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 import {
   Alert,
@@ -17,21 +17,21 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 
-import { ApiHttpError } from "@/api/http-error";
+import { hasStatus, toUserMessage } from "@/api/http-error";
+import { KakaoLoginButton } from "@/components/auth/kakao-login-button";
+import { TermContentModal } from "@/components/legal/term-content-modal";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
-import { TermContentModal } from "@/components/ui/term-content-modal";
 import { TextField } from "@/components/ui/text-field";
-import type { TermContentCode } from "@/constants/terms";
+import type { TermContentCode } from "@/constants/legal/terms";
 import { MaxContentWidth, Palette, Radius, Spacing } from "@/constants/theme";
-import { useLoginMutation } from "@/hooks/use-login-mutation";
+import { useKakaoLoginMutation } from "@/hooks/user/use-kakao-login-mutation";
+import { useLoginMutation } from "@/hooks/user/use-login-mutation";
+import { isKakaoCancelled, kakaoErrorMessage } from "@/utils/kakao";
+import { emailSchema } from "@/utils/validation";
 
 const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "이메일을 입력해주세요.")
-    .pipe(z.email("이메일 형식이 올바르지 않아요.")),
+  email: emailSchema,
   password: z.string().min(1, "비밀번호를 입력해주세요."),
 });
 
@@ -43,6 +43,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const loginMutation = useLoginMutation();
+  const kakaoLoginMutation = useKakaoLoginMutation();
   const [termModal, setTermModal] = useState<TermContentCode | null>(null);
 
   const {
@@ -57,24 +58,48 @@ export default function LoginScreen() {
 
   // 로그인 성공 시 토큰이 저장되고 지도로 이동. 자격증명 오류(401)는 인라인, 그 외는 Alert(입력값 유지).
   const onSubmit = handleSubmit(async (values) => {
+    // 키보드 엔터는 버튼 disabled를 거치지 않으므로, 진행 중인 로그인이 있으면 여기서 막는다.
+    if (loginMutation.isPending || kakaoLoginMutation.isPending) return;
     setSubmitError(null);
     try {
       await loginMutation.mutateAsync(values);
       ToastAndroid.show("로그인됐어요!", ToastAndroid.SHORT);
       router.replace("/map");
     } catch (error) {
-      if (error instanceof ApiHttpError && error.status === 401) {
+      if (hasStatus(error, 401)) {
         setSubmitError("이메일 또는 비밀번호가 올바르지 않아요.");
         return;
       }
-      Alert.alert(
-        "로그인 실패",
-        error instanceof ApiHttpError
-          ? error.message
-          : "네트워크 상태를 확인한 뒤 다시 시도해주세요.",
-      );
+      Alert.alert("로그인 실패", toUserMessage(error));
     }
   });
+
+  const onKakaoLogin = async () => {
+    setSubmitError(null);
+    try {
+      const result = await kakaoLoginMutation.mutateAsync();
+      if (result.result === "LOGIN") {
+        ToastAndroid.show("로그인됐어요!", ToastAndroid.SHORT);
+        router.replace("/map");
+        return;
+      }
+      router.push({
+        pathname: "/kakao-signup",
+        params: { signupToken: result.signupToken },
+      });
+    } catch (error) {
+      if (isKakaoCancelled(error)) return;
+      // 409는 해지된 계정일 때도 온다. 서버가 코드를 따로 주지 않아 문구로 구분한다.
+      if (hasStatus(error, 409) && error.message.includes("이메일로 가입된")) {
+        Alert.alert(
+          "이미 가입된 이메일이에요",
+          "기존에 가입한 이메일로 로그인한 뒤, 마이페이지에서 카카오 계정을 연동해 주세요.",
+        );
+        return;
+      }
+      Alert.alert("카카오 로그인 실패", kakaoErrorMessage(error));
+    }
+  };
 
   return (
     <KeyboardAvoidingView style={styles.keyboardAvoider} behavior="padding">
@@ -106,7 +131,10 @@ export default function LoginScreen() {
                       focusColor={Palette.main[500]}
                       placeholder="name@email.com"
                       value={value}
-                      onChangeText={onChange}
+                      onChangeText={(text) => {
+                        onChange(text);
+                        setSubmitError(null);
+                      }}
                       onBlur={onBlur}
                       error={errors.email?.message}
                       autoCapitalize="none"
@@ -127,7 +155,10 @@ export default function LoginScreen() {
                       focusColor={Palette.main[500]}
                       placeholder="비밀번호를 입력해주세요"
                       value={value}
-                      onChangeText={onChange}
+                      onChangeText={(text) => {
+                        onChange(text);
+                        setSubmitError(null);
+                      }}
                       onBlur={onBlur}
                       error={errors.password?.message}
                       secureToggle
@@ -151,22 +182,41 @@ export default function LoginScreen() {
               label="로그인"
               onPress={onSubmit}
               loading={loginMutation.isPending}
+              disabled={kakaoLoginMutation.isPending}
             />
 
-            <View style={styles.signupRow}>
+            <View style={styles.passwordResetRow}>
               <ThemedText type="label04" color={Palette.gray[500]}>
-                계정이 없으신가요?
+                비밀번호를 잊으셨나요?
               </ThemedText>
-              <Link href="/signup" asChild>
+              <Pressable
+                onPress={() => router.push("/password-reset")}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
                 <ThemedText
                   type="label03"
-                  color={Palette.main[500]}
-                  style={styles.signupLink}
+                  color={Palette.gray[500]}
+                  style={styles.passwordResetLink}
                 >
-                  회원가입
+                  비밀번호 찾기
                 </ThemedText>
-              </Link>
+              </Pressable>
             </View>
+
+            <View style={styles.divider}>
+              <View style={styles.dividerLine} />
+              <ThemedText type="label04" color={Palette.gray[500]}>
+                또는
+              </ThemedText>
+              <View style={styles.dividerLine} />
+            </View>
+
+            <KakaoLoginButton
+              onPress={onKakaoLogin}
+              loading={kakaoLoginMutation.isPending}
+              disabled={loginMutation.isPending}
+            />
 
             <Pressable
               onPress={() => setTermModal("PRIVACY_POLICY")}
@@ -228,14 +278,24 @@ const styles = StyleSheet.create({
   form: {
     gap: Spacing.three,
   },
-  signupRow: {
+  passwordResetRow: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
     gap: Spacing.two,
   },
-  signupLink: {
+  passwordResetLink: {
     textDecorationLine: "underline",
+  },
+  divider: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  dividerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Palette.border.default,
   },
   policyLink: {
     alignSelf: "center",

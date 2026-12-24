@@ -14,8 +14,8 @@ import {
 } from "@/components/map/size-filter-dropdown";
 import { SearchBar } from "@/components/ui/search-bar";
 import { Palette, Radius, Spacing } from "@/constants/theme";
-import { useStoreSearchQuery } from "@/hooks/use-store-search-query";
-import { useStoresQuery } from "@/hooks/use-stores-query";
+import { useStoreSearchQuery } from "@/hooks/store/use-store-search-query";
+import { useStoresQuery } from "@/hooks/store/use-stores-query";
 import type { Place } from "@/types/place";
 
 // 핀 조회 중심점 — place-map 초기 카메라와 맞춘다. 반경으로 핀 밀도 조절(MVP 고정).

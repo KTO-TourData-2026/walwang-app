@@ -1,11 +1,17 @@
-import { apiClient } from "@/api/client";
+import { apiClient, idempotencyHeader } from "@/api/client";
 import { getDemoMode } from "@/api/demo";
 import { API_ENDPOINTS } from "@/api/endpoints";
-import { mapCategory } from "@/api/store";
+import {
+  mapCategory,
+  toServerSize,
+  toServerTags,
+  toSizeKey,
+} from "@/api/mappers";
 import {
   STARTING_POINT_ID,
   type Coordinate,
   type Course,
+  type CourseComposeRequestBody,
   type CourseCreateResponse,
   type CourseDuration,
   type CourseLegResponse,
@@ -24,17 +30,6 @@ import {
   type ServerDuration,
   type ServerPurpose,
 } from "@/types/course";
-import type { SizeKey } from "@/types/place";
-import type { ServerSize } from "@/types/store";
-
-const SIZE_TO_SERVER: Record<SizeKey, ServerSize> = {
-  smallMedium: "SMALL_MEDIUM",
-  large: "LARGE",
-};
-
-function sizeFromServer(size: ServerSize): SizeKey {
-  return size === "SMALL_MEDIUM" ? "smallMedium" : "large";
-}
 
 const PURPOSE_TO_SERVER: Record<CoursePurpose, ServerPurpose> = {
   walk: "WALK",
@@ -120,7 +115,10 @@ function mapNearby(place: NearbyPlaceResponse): NearbyPlace {
   };
 }
 
-function mapCourse(res: CourseResponse): Course {
+function mapCourse(
+  res: CourseResponse,
+  startStoreId: string | null = null,
+): Course {
   const stores = [...(res.stores ?? [])].sort(
     (a, b) => (a.arrivalOrder ?? 0) - (b.arrivalOrder ?? 0),
   );
@@ -131,22 +129,27 @@ function mapCourse(res: CourseResponse): Course {
     ? Math.min(...legs.map((leg) => leg.fromIndex ?? 0))
     : 0;
   const legByFrom = new Map(legs.map((leg) => [leg.fromIndex, leg]));
+  const waypoints = stores.map((store, index) => {
+    const leg = legByFrom.get(legBase + index);
+    return mapWaypoint(
+      store,
+      leg?.toIndex === legBase + index + 1 ? leg : undefined,
+    );
+  });
   return {
     id: String(res.id),
     title: res.title,
     description: res.description ?? null,
-    size: sizeFromServer(res.dogSize),
+    size: toSizeKey(res.dogSize),
     purposes: (res.purposes ?? [])
       .map((purpose) => PURPOSE_FROM_SERVER[purpose])
       .filter((purpose): purpose is CoursePurpose => Boolean(purpose)),
     duration: DURATION_FROM_SERVER[res.duration] ?? "halfDay",
-    waypoints: stores.map((store, index) => {
-      const leg = legByFrom.get(legBase + index);
-      return mapWaypoint(
-        store,
-        leg?.toIndex === legBase + index + 1 ? leg : undefined,
-      );
-    }),
+    startStoreId,
+    // 출발 가게를 넣은 코스는 더미 출발점과 1번 가게가 같은 곳이라 더미를 뺀다.
+    waypoints: startStoreId
+      ? waypoints.filter((waypoint) => !waypoint.isStart)
+      : waypoints,
     walkPath: mapWalkPath(res.walkPath),
     totalDistance: res.totalDistance ?? 0,
     totalTime: res.totalDuration ?? 0,
@@ -161,7 +164,7 @@ function mapSavedCourse(res: SavedCourseSummaryResponse): SavedCoursePreview {
   return {
     id: String(res.courseId),
     title: res.title,
-    size: sizeFromServer(res.dogSize),
+    size: toSizeKey(res.dogSize),
     storeCount: res.storeCount ?? res.storeNames?.length ?? 0,
     storeNames: res.storeNames ?? [],
     totalDistance: res.totalDistance ?? 0,
@@ -170,23 +173,28 @@ function mapSavedCourse(res: SavedCourseSummaryResponse): SavedCoursePreview {
   };
 }
 
+// 추천·재계산은 경로 계산까지 해서 기본 제한(10초)을 넘길 때가 있다.
+const ROUTE_TIMEOUT = 30_000;
+
 function toRecommendBody(
   request: CourseRecommendRequest,
 ): CourseRecommendRequestBody {
+  const tags = toServerTags(request.tags ?? []);
   return {
-    dogSize: SIZE_TO_SERVER[request.size],
+    dogSize: toServerSize(request.size),
     purposes: request.purposes.map((purpose) => PURPOSE_TO_SERVER[purpose]),
     duration: DURATION_TO_SERVER[request.duration],
     lat: request.start.latitude,
     lng: request.start.longitude,
-    ...(request.tags && request.tags.length > 0 ? { tags: request.tags } : {}),
+    ...(request.startStoreId ? { startStoreId: request.startStoreId } : {}),
+    ...(tags.length > 0 ? { tags } : {}),
   };
 }
 
 function toSaveBody(course: Course): CourseSaveRequestBody {
   return {
     title: course.title,
-    dogSize: SIZE_TO_SERVER[course.size],
+    dogSize: toServerSize(course.size),
     purposes: course.purposes.map((purpose) => PURPOSE_TO_SERVER[purpose]),
     duration: DURATION_TO_SERVER[course.duration],
     ...(course.description ? { description: course.description } : {}),
@@ -194,6 +202,24 @@ function toSaveBody(course: Course): CourseSaveRequestBody {
     storeIds: course.waypoints
       .filter((waypoint) => !waypoint.isStart)
       .map((waypoint) => waypoint.placeId),
+    ...(course.startStoreId ? { startStoreId: course.startStoreId } : {}),
+  };
+}
+
+function toComposeBody(
+  course: Course,
+  storeIds: string[],
+): CourseComposeRequestBody {
+  const start = course.waypoints.find((waypoint) => waypoint.isStart);
+  return {
+    dogSize: toServerSize(course.size),
+    duration: DURATION_TO_SERVER[course.duration],
+    ...(course.startStoreId
+      ? { startStoreId: course.startStoreId }
+      : start
+        ? { lat: start.latitude, lng: start.longitude }
+        : {}),
+    storeIds,
   };
 }
 
@@ -206,18 +232,43 @@ export async function recommendCourse(
   const { data } = await apiClient.post<CourseResponse>(
     API_ENDPOINTS.course.recommend,
     toRecommendBody(request),
-    { params: { demo: getDemoMode() } },
+    { params: { demo: getDemoMode() }, timeout: ROUTE_TIMEOUT },
   );
-  return mapCourse(data);
+  return mapCourse(data, request.startStoreId ?? null);
+}
+
+// compose 응답은 title이 null, purposes가 빈 배열이라 추천받은 값을 유지한다(purposes가 비면 저장이 400).
+export async function composeCourse(
+  course: Course,
+  storeIds: string[],
+): Promise<Course> {
+  const { data } = await apiClient.post<CourseResponse>(
+    API_ENDPOINTS.course.compose,
+    toComposeBody(course, storeIds),
+    { params: { demo: getDemoMode() }, timeout: ROUTE_TIMEOUT },
+  );
+  return {
+    ...mapCourse(data, course.startStoreId),
+    title: course.title,
+    description: course.description,
+    purposes: course.purposes,
+    relaxed: course.relaxed,
+  };
 }
 
 // 데모 공간은 분리돼 있어 저장·조회 모두 demo=true여야 매칭된다(안 맞으면 404).
 // 응답은 courseId만 → 상세는 재조회로 렌더한다.
-export async function saveCourse(course: Course): Promise<string> {
+export async function saveCourse(
+  course: Course,
+  idempotencyKey: string,
+): Promise<string> {
   const { data } = await apiClient.post<CourseCreateResponse>(
     API_ENDPOINTS.course.base,
     toSaveBody(course),
-    { params: { demo: getDemoMode() } },
+    {
+      params: { demo: getDemoMode() },
+      headers: idempotencyHeader(idempotencyKey),
+    },
   );
   return String(data.courseId);
 }
@@ -228,7 +279,22 @@ export async function getCourseDetail(courseId: string): Promise<Course> {
     API_ENDPOINTS.course.detail(courseId),
     { params: { demo: getDemoMode() } },
   );
-  return mapCourse(data);
+  return mergeSavedStart(mapCourse(data));
+}
+
+// 상세 응답에는 startStoreId가 없다. 더미 출발점에서 첫 가게까지 거리가 0이면
+// 그 가게에서 출발하는 코스이므로 더미를 빼고 첫 가게를 출발 가게로 본다.
+function mergeSavedStart(course: Course): Course {
+  const [start, first] = course.waypoints;
+  const distance = start?.legToNext?.distance;
+  if (!start?.isStart || !first || distance === undefined || distance >= 1) {
+    return course;
+  }
+  return {
+    ...course,
+    startStoreId: first.placeId,
+    waypoints: course.waypoints.slice(1),
+  };
 }
 
 export async function getSavedCourses(): Promise<SavedCoursePreview[]> {
@@ -248,7 +314,6 @@ export async function renameCourse(
   });
 }
 
-// 삭제만 /course/{id}(단수) — #19에서 단수 경로 실재 확인 완료.
 export async function deleteCourse(courseId: string): Promise<void> {
-  await apiClient.delete(API_ENDPOINTS.course.remove(courseId));
+  await apiClient.delete(API_ENDPOINTS.course.detail(courseId));
 }

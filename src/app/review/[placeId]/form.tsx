@@ -1,35 +1,29 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, useState } from "react";
 
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Camera } from "lucide-react-native";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  ToastAndroid,
-  View,
-} from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { hasStatus } from "@/api/http-error";
 import { ReviewHeaderTitle } from "@/components/review/review-header-title";
 import { ReviewResultBadge } from "@/components/review/review-result-badge";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { SelectChip } from "@/components/ui/select-chip";
 import { TextField } from "@/components/ui/text-field";
 import { HASHTAGS } from "@/constants/hashtags";
-import { SIZE_LABEL } from "@/constants/status";
+import { SIZE_LABEL, SIZE_ORDER } from "@/constants/status";
 import { Palette, Radius, Spacing } from "@/constants/theme";
-import { useCreateReviewMutation } from "@/hooks/use-create-review-mutation";
-import { useStoreDetailQuery } from "@/hooks/use-store-detail-query";
+import { useCreateReviewMutation } from "@/hooks/review/use-create-review-mutation";
+import { useStoreDetailQuery } from "@/hooks/store/use-store-detail-query";
 import { useReviewDraft } from "@/stores/review-draft";
-import type { SizeKey } from "@/types/place";
+import { showErrorToast } from "@/utils/error-toast";
 
 const MIN_CONTENT = 10;
 const MAX_CONTENT = 50;
-
-const SIZE_ORDER: SizeKey[] = ["smallMedium", "large"];
 
 export default function ReviewFormScreen() {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
@@ -39,12 +33,14 @@ export default function ReviewFormScreen() {
   const result = useReviewDraft((state) => state.result);
   const receipt = useReviewDraft((state) => state.receipt);
   const photoUri = useReviewDraft((state) => state.photoUri);
+  const [photoRatio, setPhotoRatio] = useState(1);
   const size = useReviewDraft((state) => state.size);
   const tags = useReviewDraft((state) => state.tags);
   const content = useReviewDraft((state) => state.content);
   const setSize = useReviewDraft((state) => state.setSize);
   const toggleTag = useReviewDraft((state) => state.toggleTag);
   const setContent = useReviewDraft((state) => state.setContent);
+  const resetReceipt = useReviewDraft((state) => state.resetReceipt);
   const setStampUrl = useReviewDraft((state) => state.setStampUrl);
   const createReviewMutation = useCreateReviewMutation();
   // 연타로 등록 API가 여러 번 호출되는 것 방지. isPending은 재렌더 후에야 반영돼
@@ -61,6 +57,18 @@ export default function ReviewFormScreen() {
   const canSubmit =
     prerequisitesMet && size !== null && content.trim().length >= MIN_CONTENT;
 
+  const askReceiptAgain = () => {
+    resetReceipt();
+    Alert.alert(
+      "영수증을 다시 인증해주세요",
+      "인증 유효 시간이 지났어요. 작성한 내용은 그대로 남아 있어요.",
+    );
+    router.dismissTo({
+      pathname: "/review/[placeId]/receipt",
+      params: { placeId },
+    });
+  };
+
   const submit = () => {
     if (
       !canSubmit ||
@@ -76,7 +84,7 @@ export default function ReviewFormScreen() {
         storeId: placeId,
         dogAllowed: allowed,
         dogSize: size,
-        content,
+        content: content.trim(),
         // 태그는 들어갔어요에서만 입력받는다(거절 리뷰는 빈 배열).
         tags: allowed ? tags : [],
         // 영수증 토큰·사진은 들어갔어요에서만 존재.
@@ -92,12 +100,18 @@ export default function ReviewFormScreen() {
             params: { placeId },
           });
         },
-        onError: () => {
+        onError: (error) => {
           submittingRef.current = false; // 실패 시 잠금 해제 — 다시 시도 가능.
-          ToastAndroid.show(
-            "리뷰 등록에 실패했어요. 잠시 후 다시 시도해주세요.",
-            ToastAndroid.SHORT,
-          );
+          // 403 = 영수증 토큰(30분) 만료·불일치.
+          if (allowed && hasStatus(error, 403)) {
+            askReceiptAgain();
+            return;
+          }
+          // 409는 하루 1회 제한과 처리 중인 중복 요청에 함께 쓰여 서버 문구를 보여준다.
+          showErrorToast(error, "리뷰를 등록하지 못했어요.", {
+            ...(hasStatus(error, 409) ? { 409: error.message } : {}),
+            429: "리뷰를 너무 많이 등록했어요. 잠시 후 다시 시도해주세요.",
+          });
         },
       },
     );
@@ -130,13 +144,16 @@ export default function ReviewFormScreen() {
         </View>
 
         {allowed && photoUri ? (
-          <View style={styles.photoWrap}>
+          <View style={[styles.photoWrap, { aspectRatio: photoRatio }]}>
             <Image
               source={{ uri: photoUri }}
               style={styles.photo}
               contentFit="cover"
               transition={150}
               accessibilityLabel="촬영한 반려견 사진"
+              onLoad={({ source }) =>
+                setPhotoRatio(source.width / source.height)
+              }
             />
             <Pressable
               onPress={() => router.back()}
@@ -153,7 +170,7 @@ export default function ReviewFormScreen() {
           </View>
         ) : null}
 
-        <Field title="견종 크기" required>
+        <FormField title="견종 크기" required>
           <View style={styles.chipRow}>
             {SIZE_ORDER.map((value) => (
               <SelectChip
@@ -164,10 +181,10 @@ export default function ReviewFormScreen() {
               />
             ))}
           </View>
-        </Field>
+        </FormField>
 
         {allowed ? (
-          <Field title="해시태그" caption="선택">
+          <FormField title="해시태그" caption="선택">
             <View style={styles.chipWrap}>
               {HASHTAGS.map((tag) => (
                 <SelectChip
@@ -178,13 +195,14 @@ export default function ReviewFormScreen() {
                 />
               ))}
             </View>
-          </Field>
+          </FormField>
         ) : null}
 
-        <Field
+        <FormField
           title={allowed ? "한마디" : "어떤 상황이었나요?"}
           required
           caption="10자 이상 작성해 주세요"
+          trailingAlign="end"
           trailing={
             <ThemedText type="label05" color={Palette.gray[400]}>
               {content.trim().length} / {MAX_CONTENT}
@@ -204,7 +222,7 @@ export default function ReviewFormScreen() {
             focusColor={allowed ? Palette.black : Palette.main[500]}
             style={styles.textarea}
           />
-        </Field>
+        </FormField>
 
         {!allowed ? (
           <View style={styles.warningBox}>
@@ -224,47 +242,11 @@ export default function ReviewFormScreen() {
         <Button
           label={createReviewMutation.isPending ? "등록 중…" : "리뷰 등록하기"}
           variant="main"
+          shrinkLabel={false}
           disabled={!canSubmit || createReviewMutation.isPending}
           onPress={submit}
         />
       </View>
-    </View>
-  );
-}
-
-function Field({
-  title,
-  required,
-  caption,
-  trailing,
-  children,
-}: {
-  title: string;
-  required?: boolean;
-  caption?: string;
-  trailing?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <View style={styles.field}>
-      <View style={styles.fieldHeader}>
-        <ThemedText type="subtitle03" color={Palette.gray[700]}>
-          {title}
-          {required ? (
-            <ThemedText type="subtitle03" color={Palette.main[500]}>
-              {" *"}
-            </ThemedText>
-          ) : null}
-        </ThemedText>
-        {caption ? (
-          <ThemedText type="label05" color={Palette.gray[400]}>
-            {caption}
-          </ThemedText>
-        ) : null}
-        <View style={styles.fieldSpacer} />
-        {trailing}
-      </View>
-      {children}
     </View>
   );
 }
@@ -278,22 +260,11 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
     padding: Spacing.four,
   },
-  field: {
-    gap: Spacing.three,
-  },
-  fieldHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.two,
-  },
-  fieldSpacer: {
-    flex: 1,
-  },
   badgeRow: {
     flexDirection: "row",
   },
   photoWrap: {
-    height: 220,
+    width: "100%",
     borderRadius: Radius.large,
     overflow: "hidden",
     backgroundColor: Palette.gray[100],

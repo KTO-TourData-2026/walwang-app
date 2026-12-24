@@ -7,6 +7,10 @@ export const DATA_SOURCE_TITLE = "데이터 출처";
 
 export const DATA_SOURCES = [
   { label: "반려동물 동반여행 정보", source: "출처: ⓒ한국관광공사" },
+  {
+    label: "전국 반려동물 동반 가능 문화시설 위치 데이터",
+    source: "한국문화정보원",
+  },
   { label: "상가(상권)정보", source: "소상공인시장진흥공단" },
   { label: "지도", source: "네이버클라우드" },
   { label: "보행자 경로", source: "SK텔레콤 TMAP" },

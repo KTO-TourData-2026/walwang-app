@@ -4,12 +4,12 @@ import { MapPin, X } from "lucide-react-native";
 import { FlatList, Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { PlaceListItem } from "@/components/map/place-list-item";
+import { PlaceListItem } from "@/components/place/place-list-item";
 import { ThemedText } from "@/components/themed-text";
 import { SearchBar } from "@/components/ui/search-bar";
 import { Palette, Spacing } from "@/constants/theme";
+import { useStoreSearchQuery } from "@/hooks/store/use-store-search-query";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { useStoreSearchQuery } from "@/hooks/use-store-search-query";
 import type { StartPoint } from "@/types/course";
 import type { Place } from "@/types/place";
 
@@ -44,6 +44,7 @@ export function StartPointField({
 
   const select = (place: Place) => {
     onChange({
+      storeId: place.id,
       label: place.name,
       latitude: place.latitude,
       longitude: place.longitude,

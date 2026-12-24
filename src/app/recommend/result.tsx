@@ -1,17 +1,12 @@
 import { useMemo, useState } from "react";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Footprints } from "lucide-react-native";
-import {
-  Modal,
-  ScrollView,
-  StyleSheet,
-  ToastAndroid,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Check, Footprints, Pencil } from "lucide-react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { CollapsibleSheet } from "@/components/recommend/collapsible-sheet";
 import CourseMap from "@/components/recommend/course-map";
+import { CourseSavedModal } from "@/components/recommend/course-saved-modal";
 import { NearbyPlaceCard } from "@/components/recommend/nearby-place-card";
 import { WaypointListItem } from "@/components/recommend/waypoint-list-item";
 import { ThemedText } from "@/components/themed-text";
@@ -21,10 +16,11 @@ import { LoadingView } from "@/components/ui/loading-view";
 import { DURATION_LABEL, PURPOSE_LABEL } from "@/constants/course";
 import { SIZE_LABEL } from "@/constants/status";
 import { Palette, Radius, Spacing } from "@/constants/theme";
-import { useCourseDetailQuery } from "@/hooks/use-course-detail-query";
-import { useRecommendCourseQuery } from "@/hooks/use-recommend-course-query";
-import { useSaveCourseMutation } from "@/hooks/use-save-course-mutation";
-import { useSavedCoursesQuery } from "@/hooks/use-saved-courses-query";
+import { useComposeCourseMutation } from "@/hooks/course/use-compose-course-mutation";
+import { useCourseDetailQuery } from "@/hooks/course/use-course-detail-query";
+import { useRecommendCourseQuery } from "@/hooks/course/use-recommend-course-query";
+import { useSaveCourseMutation } from "@/hooks/course/use-save-course-mutation";
+import { useSavedCoursesQuery } from "@/hooks/course/use-saved-courses-query";
 import {
   STARTING_POINT_ID,
   type Course,
@@ -34,11 +30,14 @@ import {
   type NearbyPlace,
 } from "@/types/course";
 import type { SizeKey } from "@/types/place";
+import { showErrorToast } from "@/utils/error-toast";
 import { formatDistance, formatWalkTime } from "@/utils/format";
+
+/** 서버(`POST /courses/compose`)가 받는 최소 가게 수. 출발 가게도 포함해 센다. */
+const MIN_STORES = 2;
 
 export default function RecommendResultScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{
     size?: string;
     purposes?: string;
@@ -47,12 +46,20 @@ export default function RecommendResultScreen() {
     startLat?: string;
     startLng?: string;
     startLabel?: string;
+    startStoreId?: string;
     /** 저장 코스(S-15)에서 열 때 id 재사용 — 재계산 없이 같은 코스를 재조회한다. */
     courseId?: string;
   }>();
 
   const [saved, setSaved] = useState(false);
   const [savedModalOpen, setSavedModalOpen] = useState(false);
+
+  const [composedCourse, setComposedCourse] = useState<Course | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
+
+  const [sheetHeight, setSheetHeight] = useState(0);
+  const [collapsedHeight, setCollapsedHeight] = useState<number | null>(null);
 
   const fromSaved = Boolean(params.courseId);
 
@@ -75,6 +82,7 @@ export default function RecommendResultScreen() {
         latitude: Number(params.startLat),
         longitude: Number(params.startLng),
       },
+      ...(params.startStoreId ? { startStoreId: params.startStoreId } : {}),
       ...(params.tags ? { tags: params.tags.split(",").filter(Boolean) } : {}),
     };
   }, [
@@ -85,6 +93,7 @@ export default function RecommendResultScreen() {
     params.tags,
     params.startLat,
     params.startLng,
+    params.startStoreId,
   ]);
 
   const recommendQuery = useRecommendCourseQuery(recommendRequest);
@@ -94,9 +103,10 @@ export default function RecommendResultScreen() {
   // 이름 변경은 저장 목록 title만 바꾸므로, 상세 타이틀 동기화를 위해 목록 캐시를 함께 읽는다.
   const savedCoursesQuery = useSavedCoursesQuery({ enabled: fromSaved });
   const saveMutation = useSaveCourseMutation();
+  const composeMutation = useComposeCourseMutation();
 
   const activeQuery = fromSaved ? detailQuery : recommendQuery;
-  const course = activeQuery.data;
+  const course = composedCourse ?? activeQuery.data;
 
   const save = () => {
     if (!course) {
@@ -112,9 +122,43 @@ export default function RecommendResultScreen() {
           setSaved(true);
           setSavedModalOpen(true);
         },
-        onError: () => {
-          ToastAndroid.show("코스를 저장하지 못했어요", ToastAndroid.SHORT);
+        onError: (error) => showErrorToast(error, "코스를 저장하지 못했어요."),
+      },
+    );
+  };
+
+  const toggleRemoved = (placeId: string) =>
+    setRemovedIds((prev) =>
+      prev.includes(placeId)
+        ? prev.filter((id) => id !== placeId)
+        : [...prev, placeId],
+    );
+
+  const closeRemoving = () => {
+    setRemoving(false);
+    setRemovedIds([]);
+  };
+
+  const finishRemoving = () => {
+    if (!course || removedIds.length === 0) {
+      closeRemoving();
+      return;
+    }
+    const storeIds = course.waypoints
+      .filter(
+        (waypoint) =>
+          !waypoint.isStart && !removedIds.includes(waypoint.placeId),
+      )
+      .map((waypoint) => waypoint.placeId);
+    composeMutation.mutate(
+      { course, storeIds },
+      {
+        onSuccess: (next) => {
+          setComposedCourse(next);
+          closeRemoving();
         },
+        onError: (error) =>
+          showErrorToast(error, "경로를 다시 계산하지 못했어요."),
       },
     );
   };
@@ -148,6 +192,7 @@ export default function RecommendResultScreen() {
         category: place.category,
         ...(place.address ? { address: place.address } : {}),
         ...(place.imageUrl ? { imageUrl: place.imageUrl } : {}),
+        ...(place.source ? { source: place.source } : {}),
       },
     });
   };
@@ -192,6 +237,12 @@ export default function RecommendResultScreen() {
   const storeCount = course.waypoints.filter(
     (waypoint) => !waypoint.isStart,
   ).length;
+  const showEdit = !fromSaved && !saved;
+  const editDisabled = removing
+    ? composeMutation.isPending
+    : storeCount <= MIN_STORES || saveMutation.isPending;
+  const editColor = editDisabled ? Palette.gray[300] : Palette.main[500];
+  const removalFull = storeCount - removedIds.length <= MIN_STORES;
   // 리스트 순번: 출발 위치는 번호를 붙이지 않고, 실제 가게만 1부터 센다.
   let stepCounter = 0;
   const waypointRows = course.waypoints.map((waypoint) => ({
@@ -202,35 +253,75 @@ export default function RecommendResultScreen() {
   return (
     <View style={styles.root}>
       <View style={styles.mapWrap}>
-        <CourseMap
-          waypoints={course.waypoints}
-          walkPath={course.walkPath}
-          nearby={course.nearby}
-          onSelectWaypoint={goStore}
-          onSelectNearby={goNearby}
-        />
+        {/* 첫 카메라 위치가 시트 높이를 반영하도록 높이를 안 뒤에 그린다. */}
+        {sheetHeight > 0 ? (
+          <CourseMap
+            waypoints={course.waypoints}
+            walkPath={course.walkPath}
+            nearby={course.nearby}
+            expandedSheetHeight={sheetHeight}
+            collapsedSheetHeight={collapsedHeight}
+            onSelectWaypoint={goStore}
+            onSelectNearby={goNearby}
+          />
+        ) : null}
       </View>
 
-      <View style={styles.sheet}>
-        <View style={styles.grabber} />
-
-        <View style={styles.header}>
-          <ThemedText type="subtitle01" color={Palette.gray[700]}>
-            {title}
-          </ThemedText>
-          <View style={styles.metaRow}>
-            <ThemedText type="label04" color={Palette.gray[500]}>
-              {storeCount}지점 · 총 {formatDistance(course.totalDistance)}
+      <CollapsibleSheet
+        onExpandedHeightChange={setSheetHeight}
+        onCollapsedHeightChange={setCollapsedHeight}
+        header={
+          <View style={styles.header}>
+            <ThemedText
+              type="subtitle01"
+              color={Palette.gray[700]}
+              numberOfLines={1}
+            >
+              {title}
             </ThemedText>
-            <View style={styles.walkMeta}>
-              <Footprints size={14} color={Palette.gray[500]} strokeWidth={2} />
+            <View style={styles.metaRow}>
               <ThemedText type="label04" color={Palette.gray[500]}>
-                도보 약 {formatWalkTime(course.totalTime)}
+                {storeCount}지점 · 총 {formatDistance(course.totalDistance)}
               </ThemedText>
+              <View style={styles.walkMeta}>
+                <Footprints
+                  size={14}
+                  color={Palette.gray[500]}
+                  strokeWidth={2}
+                />
+                <ThemedText type="label04" color={Palette.gray[500]}>
+                  총 약 {formatWalkTime(course.totalTime)}
+                </ThemedText>
+              </View>
             </View>
           </View>
-        </View>
-
+        }
+        footer={
+          <>
+            <Button
+              label="닫기"
+              variant="secondary"
+              onPress={() => router.dismissAll()}
+              style={styles.footerButton}
+            />
+            {fromSaved ? null : (
+              <Button
+                label={
+                  saveMutation.isPending
+                    ? "저장 중…"
+                    : saved
+                      ? "저장됨"
+                      : "코스 저장"
+                }
+                variant="main"
+                disabled={saved || removing || saveMutation.isPending}
+                onPress={save}
+                style={styles.footerButton}
+              />
+            )}
+          </>
+        }
+      >
         {course.relaxed || course.walkPath === null ? (
           <View style={styles.noticeBox}>
             {course.relaxed ? (
@@ -248,9 +339,50 @@ export default function RecommendResultScreen() {
 
         <View style={styles.listDivider} />
 
+        {showEdit ? (
+          <View style={styles.editRow}>
+            <Pressable
+              onPress={removing ? finishRemoving : () => setRemoving(true)}
+              disabled={editDisabled}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityState={{
+                disabled: editDisabled,
+                busy: composeMutation.isPending,
+              }}
+              style={({ pressed }) => [
+                styles.editButton,
+                pressed && styles.editButtonPressed,
+              ]}
+            >
+              {removing ? (
+                <Check size={16} color={editColor} strokeWidth={2.5} />
+              ) : (
+                <Pencil size={16} color={editColor} strokeWidth={2.5} />
+              )}
+              <ThemedText type="label03" color={editColor}>
+                {removing ? "편집 완료" : "장소 편집"}
+              </ThemedText>
+            </Pressable>
+            <ThemedText
+              type="label06"
+              color={Palette.gray[500]}
+              numberOfLines={1}
+              style={styles.editGuide}
+            >
+              {composeMutation.isPending
+                ? "경로를 다시 계산하고 있어요…"
+                : `가고 싶지 않은 장소를 빼 주세요 (최소 ${MIN_STORES}곳 유지)`}
+            </ThemedText>
+          </View>
+        ) : null}
+
         <ScrollView
           style={styles.list}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            showEdit && styles.listContentWithEdit,
+          ]}
           showsVerticalScrollIndicator={false}
         >
           {waypointRows.map(({ waypoint, stepNumber }, index) => (
@@ -259,6 +391,18 @@ export default function RecommendResultScreen() {
               waypoint={waypoint}
               stepNumber={stepNumber}
               isLast={index === waypointRows.length - 1}
+              isStartStore={waypoint.placeId === course.startStoreId}
+              removal={
+                removing
+                  ? {
+                      selected: removedIds.includes(waypoint.placeId),
+                      disabled:
+                        composeMutation.isPending ||
+                        (removalFull && !removedIds.includes(waypoint.placeId)),
+                      onToggle: toggleRemoved,
+                    }
+                  : undefined
+              }
               onPress={goStore}
             />
           ))}
@@ -282,73 +426,13 @@ export default function RecommendResultScreen() {
             </View>
           ) : null}
         </ScrollView>
+      </CollapsibleSheet>
 
-        <View
-          style={[
-            styles.footer,
-            { paddingBottom: insets.bottom + Spacing.two },
-          ]}
-        >
-          <Button
-            label="닫기"
-            variant="secondary"
-            onPress={() => router.dismissAll()}
-            style={styles.footerButton}
-          />
-          {fromSaved ? null : (
-            <Button
-              label={
-                saveMutation.isPending
-                  ? "저장 중…"
-                  : saved
-                    ? "저장됨"
-                    : "코스 저장"
-              }
-              variant="main"
-              disabled={saved || saveMutation.isPending}
-              onPress={save}
-              style={styles.footerButton}
-            />
-          )}
-        </View>
-      </View>
-
-      <Modal
+      <CourseSavedModal
         visible={savedModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSavedModalOpen(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <ThemedText type="subtitle01" color={Palette.gray[700]}>
-              저장 완료
-            </ThemedText>
-            <ThemedText
-              type="label03"
-              color={Palette.gray[500]}
-              style={styles.modalMessage}
-            >
-              코스 저장이 완료되었습니다!{"\n"}저장 탭에서 확인해 보세요
-            </ThemedText>
-
-            <View style={styles.modalActions}>
-              <Button
-                label="닫기"
-                variant="secondary"
-                onPress={() => setSavedModalOpen(false)}
-                style={styles.modalButton}
-              />
-              <Button
-                label="저장 탭 바로가기"
-                variant="primary"
-                onPress={goSavedTab}
-                style={styles.modalButton}
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setSavedModalOpen(false)}
+        onGoSaved={goSavedTab}
+      />
     </View>
   );
 }
@@ -380,29 +464,31 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.background.base,
   },
   mapWrap: {
-    flex: 1,
-  },
-  sheet: {
-    maxHeight: "72%",
-    marginTop: -Radius.large,
-    borderTopLeftRadius: Radius.large,
-    borderTopRightRadius: Radius.large,
-    backgroundColor: Palette.background.base,
-    overflow: "hidden",
-  },
-  grabber: {
-    alignSelf: "center",
-    width: 40,
-    height: 4,
-    marginTop: Spacing.two,
-    borderRadius: Radius.pill,
-    backgroundColor: Palette.border.default,
+    ...StyleSheet.absoluteFill,
   },
   header: {
-    gap: Spacing.two,
+    gap: 12,
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.four,
+    paddingTop: Spacing.three,
     paddingBottom: Spacing.three,
+  },
+  editRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+  },
+  editButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.one,
+  },
+  editGuide: {
+    flexShrink: 1,
+  },
+  editButtonPressed: {
+    opacity: 0.85,
   },
   metaRow: {
     flexDirection: "row",
@@ -432,7 +518,10 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingTop: Spacing.four,
-    paddingBottom: Spacing.two,
+    paddingBottom: Spacing.three,
+  },
+  listContentWithEdit: {
+    paddingTop: Spacing.three,
   },
   nearbySection: {
     gap: Spacing.two,
@@ -442,47 +531,7 @@ const styles = StyleSheet.create({
   nearbyTitle: {
     marginBottom: Spacing.one,
   },
-  footer: {
-    flexDirection: "row",
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-    backgroundColor: Palette.background.base,
-  },
   footerButton: {
     flex: 1,
-  },
-  modalBackdrop: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: Spacing.four,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-  },
-  modalCard: {
-    width: "100%",
-    maxWidth: 340,
-    gap: Spacing.three,
-    paddingTop: Spacing.four,
-    paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.three,
-    borderRadius: Radius.large,
-    backgroundColor: Palette.background.base,
-    alignItems: "center",
-  },
-  modalMessage: {
-    textAlign: "center",
-  },
-  modalActions: {
-    flexDirection: "row",
-    gap: Spacing.two,
-    alignSelf: "stretch",
-    marginTop: Spacing.two,
-  },
-  modalButton: {
-    flex: 1,
-    minHeight: 48,
-    paddingVertical: 12,
-    paddingHorizontal: Spacing.one,
   },
 });
