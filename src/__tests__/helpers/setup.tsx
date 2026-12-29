@@ -3,6 +3,7 @@ import { Alert, ToastAndroid } from "react-native";
 import { queryClient } from "@/api/query-client";
 import { clearSharedIdempotencyKey } from "@/hooks/use-idempotency-key";
 import { useDemoMode } from "@/stores/demo-mode";
+import { useMapArea } from "@/stores/map-area";
 import { useReviewDraft } from "@/stores/review-draft";
 
 import { resetServer } from "./server";
@@ -151,6 +152,7 @@ beforeEach(() => {
   resetServer();
   useReviewDraft.getState().reset();
   useDemoMode.setState({ isDemo: false });
+  useMapArea.setState(useMapArea.getInitialState());
   clearSharedIdempotencyKey("review");
   clearSharedIdempotencyKey("course");
 });
