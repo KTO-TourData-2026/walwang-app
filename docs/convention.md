@@ -32,6 +32,7 @@ Walwang 프론트엔드 협업 규칙 문서입니다. 모든 작업은 이 규�
   - 설정: `chore/eslint-config`
 
 ✅ 작업 브랜치는 항상 `develop` 에서 딴다
+✅ 배포 직후라면 `main`을 `develop`에 먼저 반영한다 (§6-1의 6번)
 ✅ 머지 대상은 항상 `develop`
 
 ## ⭐️ 2. 커밋 규칙
@@ -169,7 +170,13 @@ develop  ──▶  release/vX.Y.Z  ──▶  main  (머지 후 vX.Y.Z 태그)
    git tag v1.0.0
    git push origin v1.0.0
    ```
-6. release 브랜치에서 막판 fix가 있었으면 `main`을 `develop`으로 back-merge 해 동기화한다.
+6. 배포가 끝나면 `main`을 `develop`에 **fast-forward**로 반영한다. 다음 작업 브랜치는 반영한 뒤에 딴다.
+   ```bash
+   git fetch origin
+   git push origin origin/main:develop
+   ```
+   - 병합 커밋을 만들지 않고 `develop`을 `main`과 같은 커밋으로 맞춘다.
+   - 거절되면 `develop`에만 있는 커밋이 있다는 뜻이다. 강제 푸시하지 말고 `main`을 `develop`에 머지한다.
 
 ### 6-2. 버전 규칙 (SemVer)
 
@@ -195,10 +202,10 @@ npm version X.Y.Z --no-git-tag-version   # package.json + package-lock.json 동�
 - `versionCode`는 `version`을 patch만 올려도 **무조건 +1** 한다. 같은 값으로는 스토어에 재업로드할 수 없다.
 - 직전 값은 `git show origin/main:app.config.ts`로 확인한다.
 
-**머지·태그 이후** (릴리즈 페이지가 생긴 뒤에 해야 링크가 깨지지 않는다)
+**머지·태그 이후**
 
+- `main` → `develop` fast-forward 반영 (§6-1의 6번). `develop`에 다른 커밋을 올리기 전에 먼저 한다.
 - GitHub Release 생성 + APK 첨부
-- `README.md`의 "최신 릴리즈 (vX.Y.Z APK)" 표기·링크 갱신
-- `main` → `develop` back-merge (§6-1의 6번)
+- `README.md`의 "최신 릴리즈 (vX.Y.Z APK)" 표기·링크 갱신 (릴리즈 페이지가 생긴 뒤에 해야 링크가 깨지지 않는다)
 
 > 앱스토어에 실제로 올리는 경우의 추가 점검(기본 모드 실사용 고정, 목 리뷰 정리 등)은 [demo-mode.md §9](demo-mode.md)의 배포 체크리스트를 따른다.
