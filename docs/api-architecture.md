@@ -63,6 +63,14 @@ src/mocks/         연동되면 도메인별로 삭제
 - 무효화는 계층으로: `invalidateQueries({ queryKey: queryKeys.user.all })`.
 - 기본 `staleTime` 60s · `retry` 1회, 네트워크 오류·5xx만 (`query-client.ts`). 도메인별로 필요하면 훅에서 개별 조정.
 
+## 지도·검색 조회 범위
+
+- 마지막 지도 중심과 반경은 `stores/map-area.ts`에 둔다. 핀 조회와 가게 검색(지도·코스 출발지)이 함께 쓴다.
+- `GET /stores`는 `lat`·`lng` 필수, `radius` 최대 5000m, `limit` 최대 300이다. 범위를 벗어나면 400.
+  - 중심은 약 200m, 반경은 500m 단위로 맞춰 조금 움직였을 때는 다시 조회하지 않는다.
+- `GET /stores/search`는 `lat`·`lng`를 모두 보내면 가까운 순, 보내지 않으면 이름순이다. 하나만 보내면 400. 최대 50개.
+- `GET /user/store`는 `page`·`size`로 나눠 오므로 `getSavedStores()`가 마지막 페이지까지 받는다.
+
 ## 매핑 규칙 (프론트 기준 — 서버 불일치는 경계에서 흡수)
 
 - 두 도메인 이상이 쓰는 변환은 `mappers.ts`에, 한 도메인만 쓰는 변환은 `<domain>.ts`에 둔다.
