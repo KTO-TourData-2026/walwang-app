@@ -1,17 +1,17 @@
+import { useState, type Ref } from "react";
+
 import {
   NaverMapMarkerOverlay,
   NaverMapView,
+  type NaverMapViewRef,
 } from "@mj-studio/react-native-naver-map";
 import { StyleSheet } from "react-native";
 
 import { Palette } from "@/constants/theme";
+import { useMapArea } from "@/stores/map-area";
 import type { Place } from "@/types/place";
 
-const INITIAL_CAMERA = {
-  latitude: 37.548668,
-  longitude: 127.046869,
-  zoom: 15,
-};
+export const DEFAULT_ZOOM = 15;
 
 // 핀은 크기·상태 무관 동일 규칙 — 하나의 애셋을 모든 장소에 쓴다.
 // 베이스 애셋은 "검정 본체 + 흰 점"이고, 런타임에 tintColor로 착색한다.
@@ -27,14 +27,29 @@ const PIN_HEIGHT = 42;
 export type PlaceMapProps = {
   places: Place[];
   onSelectPlace: (place: Place) => void;
+  ref?: Ref<NaverMapViewRef>;
 };
 
-export default function PlaceMap({ places, onSelectPlace }: PlaceMapProps) {
+export default function PlaceMap({
+  places,
+  onSelectPlace,
+  ref,
+}: PlaceMapProps) {
+  const setVisibleArea = useMapArea((state) => state.setVisibleArea);
+  const [initialCamera] = useState(() => {
+    const { center } = useMapArea.getState();
+    return { latitude: center.lat, longitude: center.lng, zoom: DEFAULT_ZOOM };
+  });
+
   return (
     <NaverMapView
+      ref={ref}
       style={styles.map}
-      initialCamera={INITIAL_CAMERA}
+      initialCamera={initialCamera}
       isShowLocationButton={false}
+      onCameraIdle={({ latitude, longitude, region }) =>
+        setVisibleArea({ lat: latitude, lng: longitude }, region)
+      }
     >
       {places.map((place) => (
         <NaverMapMarkerOverlay

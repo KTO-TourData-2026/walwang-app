@@ -7,8 +7,7 @@ import type { FriendRequestBox } from "@/types/friend";
 type StoreListParams = {
   lat: number;
   lng: number;
-  radius?: number;
-  size?: string;
+  radius: number;
 };
 
 export const queryKeys = {
@@ -39,7 +38,8 @@ export const queryKeys = {
   store: {
     all: ["store"] as const,
     list: (params: StoreListParams) => ["store", "list", params] as const,
-    search: (keyword: string) => ["store", "search", keyword] as const,
+    search: (keyword: string, center: { lat: number; lng: number }) =>
+      ["store", "search", keyword, center] as const,
     detail: (id: string) => ["store", "detail", id] as const,
     allReviews: () => ["store", "reviews"] as const,
     reviews: (id: string, page?: number) =>

@@ -34,6 +34,8 @@ export interface StoreCardResponse {
   address: string;
   type: string;
   sizeStatus: SizeStatusResponse[];
+  /** `GET /user/store`에 추가 요청한 값. 없으면 sizeStatus를 그대로 쓴다. */
+  petVerified?: boolean;
 }
 
 /** `GET /stores/{storeId}`의 상세 응답(카드 필드 + 상세 전용). */

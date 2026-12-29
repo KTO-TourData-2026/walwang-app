@@ -37,9 +37,14 @@ function foldSizeStatus(
 }
 
 // 공식 검증 장소는 미확인을 가능으로 올린다. 리뷰로 불가가 확정된 크기는 그대로 둔다.
-function applyVerified(
-  status: Record<SizeKey, PlaceStatus>,
+function mapSizeStatus(
+  list: SizeStatusResponse[] | undefined,
+  petVerified: boolean,
 ): Record<SizeKey, PlaceStatus> {
+  const status = foldSizeStatus(list);
+  if (!petVerified) {
+    return status;
+  }
   const lift = (value: PlaceStatus) =>
     value === "unknown" ? "allowed" : value;
   return { smallMedium: lift(status.smallMedium), large: lift(status.large) };
@@ -67,7 +72,7 @@ function mapStoreCard(res: StoreCardResponse): Place {
     location: res.address,
     latitude: res.geog?.lat ?? 0,
     longitude: res.geog?.lng ?? 0,
-    sizeStatus: foldSizeStatus(res.sizeStatus),
+    sizeStatus: mapSizeStatus(res.sizeStatus, res.petVerified ?? false),
   };
 }
 
@@ -80,9 +85,7 @@ function mapStoreDetail(res: StoreDetailResponse): StoreDetail {
     location: res.address,
     latitude: res.geog?.lat ?? 0,
     longitude: res.geog?.lng ?? 0,
-    sizeStatus: petVerified
-      ? applyVerified(foldSizeStatus(res.sizeStatus))
-      : foldSizeStatus(res.sizeStatus),
+    sizeStatus: mapSizeStatus(res.sizeStatus, petVerified),
     // reviewCount는 서버에 없어 확인 리뷰(가능+불가) 합으로 파생한다.
     reviewCount: (res.possibleCount ?? 0) + (res.impossibleCount ?? 0),
     lastVerifiedAt: res.lastVerifiedAt ?? null,
@@ -96,24 +99,32 @@ function mapStoreDetail(res: StoreDetailResponse): StoreDetail {
   };
 }
 
+// 서버 허용 최대 개수. 넘으면 400이다.
+const STORES_LIMIT = 300;
+
 export interface StoresQueryParams {
   lat: number;
   lng: number;
-  radius?: number;
+  /** 미터. 서버 허용 최대 5000. */
+  radius: number;
 }
 
 export async function getStores(params: StoresQueryParams): Promise<Place[]> {
   const { data } = await apiClient.get<StoreCardResponse[]>(
     API_ENDPOINTS.store.list,
-    { params: { ...params, demo: getDemoMode() } },
+    { params: { ...params, limit: STORES_LIMIT, demo: getDemoMode() } },
   );
   return data.map(mapStoreCard);
 }
 
-export async function searchStores(keyword: string): Promise<Place[]> {
+// 좌표를 보내면 가까운 순, 안 보내면 이름순이다. 하나만 보내면 400.
+export async function searchStores(
+  keyword: string,
+  { lat, lng }: { lat: number; lng: number },
+): Promise<Place[]> {
   const { data } = await apiClient.get<StoreCardResponse[]>(
     API_ENDPOINTS.store.search,
-    { params: { keyword, demo: getDemoMode() } },
+    { params: { keyword, lat, lng, demo: getDemoMode() } },
   );
   return data.map(mapStoreCard);
 }
@@ -126,14 +137,29 @@ export async function getStoreDetail(storeId: string): Promise<StoreDetail> {
   return mapStoreDetail(data);
 }
 
+const SAVED_STORES_PAGE_SIZE = 20;
+
 // 저장한 장소 목록(`GET /user/store`). 응답은 지도 카드와 같은 StoreCardResponse[]라
 // mapStoreCard를 그대로 재사용한다.
+// 가게 상세의 하트도 이 목록으로 판단하므로 마지막 페이지까지 받는다.
 export async function getSavedStores(): Promise<Place[]> {
-  const { data } = await apiClient.get<StoreCardResponse[]>(
-    API_ENDPOINTS.user.savedStores,
-    { params: { demo: getDemoMode() } },
-  );
-  return data.map(mapStoreCard);
+  const demo = getDemoMode();
+  const places = new Map<string, Place>();
+
+  for (let page = 0; ; page += 1) {
+    const { data } = await apiClient.get<StoreCardResponse[]>(
+      API_ENDPOINTS.user.savedStores,
+      { params: { page, size: SAVED_STORES_PAGE_SIZE, demo } },
+    );
+    const countBefore = places.size;
+    for (const place of data.map(mapStoreCard)) {
+      places.set(place.id, place);
+    }
+    // 새로 받은 장소가 없으면 멈춰, 같은 페이지가 반복돼도 끝나게 한다.
+    if (data.length < SAVED_STORES_PAGE_SIZE || places.size === countBefore) {
+      return [...places.values()];
+    }
+  }
 }
 
 // 장소 저장/해제(`POST`/`DELETE /stores/{storeId}/save`). 바디·응답 본문 없음.
