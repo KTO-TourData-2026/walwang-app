@@ -4,12 +4,13 @@ import { MapPin, X } from "lucide-react-native";
 import { FlatList, Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { toUserMessage } from "@/api/http-error";
 import { PlaceListItem } from "@/components/place/place-list-item";
 import { ThemedText } from "@/components/themed-text";
+import { ErrorState } from "@/components/ui/error-state";
 import { SearchBar } from "@/components/ui/search-bar";
 import { Palette, Spacing } from "@/constants/theme";
 import { useStoreSearchQuery } from "@/hooks/store/use-store-search-query";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import type { StartPoint } from "@/types/course";
 import type { Place } from "@/types/place";
 
@@ -33,14 +34,8 @@ export function StartPointField({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
-  const searchQuery = useStoreSearchQuery(query);
-  const keyword = query.trim();
-  const hasKeyword = keyword.length > 0;
-  // 훅과 같은 지연으로 입력이 안정됐는지 본다. 디바운스 중이거나 이전 결과(placeholder)를
-  // 보여주는 동안엔 목록을 비워, 현재 검색어와 안 맞는 장소가 선택되는 걸 막는다.
-  const debounced = useDebouncedValue(keyword, 300);
-  const isSettled = keyword === debounced && !searchQuery.isPlaceholderData;
-  const results = isSettled ? (searchQuery.data ?? []) : [];
+  const search = useStoreSearchQuery(query);
+  const hasKeyword = query.trim().length > 0;
 
   const select = (place: Place) => {
     onChange({
@@ -121,22 +116,29 @@ export function StartPointField({
           </View>
 
           <FlatList
-            data={results}
+            data={search.results}
             keyExtractor={(place) => place.id}
             renderItem={({ item }) => (
               <PlaceListItem place={item} onPress={select} />
             )}
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
-              <View style={styles.empty}>
-                <ThemedText type="label03" color={Palette.gray[400]}>
-                  {!hasKeyword
-                    ? "장소명으로 출발지를 검색하세요"
-                    : !isSettled || searchQuery.isFetching
-                      ? "검색 중…"
-                      : "검색 결과가 없어요"}
-                </ThemedText>
-              </View>
+              hasKeyword && search.status === "error" ? (
+                <ErrorState
+                  message={toUserMessage(search.error)}
+                  onRetry={() => search.refetch()}
+                />
+              ) : (
+                <View style={styles.empty}>
+                  <ThemedText type="label03" color={Palette.gray[400]}>
+                    {!hasKeyword
+                      ? "장소명으로 출발지를 검색하세요"
+                      : search.status === "searching"
+                        ? "검색 중…"
+                        : "검색 결과가 없어요"}
+                  </ThemedText>
+                </View>
+              )
             }
             contentContainerStyle={{
               paddingBottom: insets.bottom + Spacing.four,

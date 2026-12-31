@@ -28,6 +28,8 @@ export function useToggleLikeMutation(userId: string, passportId: string) {
     onError: (_error, _nextLiked, context) => {
       queryClient.setQueryData(detailKey, context?.previous);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: detailKey }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: detailKey });
+    },
   });
 }

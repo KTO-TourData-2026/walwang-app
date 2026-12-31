@@ -1,10 +1,7 @@
+import type { PlaceMapProps } from "@/components/map/place-map";
 import { ScreenStub } from "@/components/screen-stub";
-import type { Place } from "@/types/place";
 
-export type PlaceMapProps = {
-  places: Place[];
-  onSelectPlace: (place: Place) => void;
-};
+export const DEFAULT_ZOOM = 15;
 
 // 지도는 네이티브 전용 모듈이라 웹에서는 자리표시자만 보여준다.
 export default function PlaceMap(_props: PlaceMapProps) {
