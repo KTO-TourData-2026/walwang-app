@@ -19,6 +19,9 @@
     },
     "production": {
       "environment": "production",
+      "env": {
+        "EXCLUDE_X86": "1"
+      },
       "android": {
         "buildType": "apk"
       }

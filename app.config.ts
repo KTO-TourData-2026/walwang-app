@@ -119,6 +119,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-build-properties",
       {
         android: {
+          // 운영 빌드(eas.json)에서만 x86을 빼 APK 용량을 줄인다.
+          buildArchs: process.env.EXCLUDE_X86
+            ? ["armeabi-v7a", "arm64-v8a"]
+            : undefined,
           extraMavenRepos: [
             "https://repository.map.naver.com/archive/maven",
             "https://devrepo.kakao.com/nexus/content/groups/public/",
