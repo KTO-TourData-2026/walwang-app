@@ -123,6 +123,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           buildArchs: process.env.EXCLUDE_X86
             ? ["armeabi-v7a", "arm64-v8a"]
             : undefined,
+          // 네이티브 라이브러리를 압축해 APK 용량을 줄인다.
+          useLegacyPackaging: true,
           extraMavenRepos: [
             "https://repository.map.naver.com/archive/maven",
             "https://devrepo.kakao.com/nexus/content/groups/public/",
@@ -153,6 +155,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         cameraPermission:
           "영수증과 매장 사진을 촬영하기 위해 카메라를 사용합니다.",
         recordAudioAndroid: false,
+        // 바코드 인식을 쓰지 않아 ML Kit 라이브러리를 뺀다.
+        barcodeScannerEnabled: false,
       },
     ],
     [
