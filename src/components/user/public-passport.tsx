@@ -49,7 +49,7 @@ function PassportContent({ userId, isMe }: { userId: string; isMe: boolean }) {
     if (hasNextPage && !isFetching && !isFetchNextPageError) {
       void fetchNextPage();
     }
-  }, [hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
+  }, [data, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
 
   if (isLoading) {
     return <LoadingView style={styles.state} />;
