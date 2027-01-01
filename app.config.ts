@@ -41,7 +41,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: "walwang",
   // EAS 프로젝트 소유 계정(조직). 동적 config라 eas init이 자동으로 못 넣어 직접 적는다.
   owner: "nyoengs-team",
-  version: "2.0.1",
+  version: "2.0.2",
   orientation: "portrait",
   icon: "./assets/images/logo.png",
   scheme: "walwang",
@@ -66,7 +66,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: "com.walwang.android",
     // 스토어 업로드마다 1씩 올려야 한다(같은 값으로 재업로드 불가).
     // version은 사용자에게 보이는 표기, versionCode는 스토어 내부 정수 버전.
-    versionCode: 10,
+    versionCode: 11,
     adaptiveIcon: {
       // 로그인/회원가입 로고(logo.png, 배경 #FC8571)와 색을 맞춘다.
       backgroundColor: "#FC8571",
@@ -181,6 +181,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         isAccessMediaLocationEnabled: false,
       },
     ],
+    // Android 개발자 인증 파일(adi-registration.properties)을 APK에 넣는다.
+    "./plugins/with-adi-registration.js",
   ],
   // EAS 프로젝트 식별자. eas init이 발급했고, 동적 config라 수동으로 넣는다.
   // 이 값이 있어야 eas build/submit가 이 프로젝트로 연결된다.
