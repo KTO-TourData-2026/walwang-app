@@ -12,12 +12,12 @@
 
 ![공모전](https://img.shields.io/badge/2026_관광데이터_활용_공모전-지정과제_6-1E88E5?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-v2.0.1-FF8A3D?style=flat-square)
+![Version](https://img.shields.io/badge/version-v2.0.2-FF8A3D?style=flat-square)
 ![KTO OpenAPI](https://img.shields.io/badge/한국관광공사-KorPetTourService2-0055A4?style=flat-square)
 
 <br />
 
-[📲 원스토어에서 받기](https://m.onestore.co.kr/v2/ko-kr/app/0001008911) · [📦 최신 릴리즈 (v2.0.1 APK)](https://github.com/KTO-TourData-2026/walwang-app/releases/tag/v2.0.1)
+[📲 원스토어에서 받기](https://m.onestore.co.kr/v2/ko-kr/app/0001008911) · [📦 최신 릴리즈 (v2.0.2 APK)](https://github.com/KTO-TourData-2026/walwang-app/releases/tag/v2.0.2)
 
 <br />
 
@@ -254,7 +254,7 @@
 
 지도에서 매장을 확인하고, 방문한 뒤 리뷰를 남기면, 그 결과가 다시 지도에 반영되고 도장이 쌓이는 **데이터 선순환 구조**입니다.
 
-<img width="1640" height="880" alt="핵심 사용자 흐름@1x" src="https://github.com/user-attachments/assets/b7928698-7944-4208-a1b5-0a993253dec1" />
+<img width="1640" height="880" alt="핵심 사용자 흐름@1x" src="https://github.com/user-attachments/assets/5a20620f-e8de-4aab-beb3-e2e828ed9828" />
 
 
 <br />
@@ -269,37 +269,64 @@
 - ⛔ **불가** — 거절 리뷰가 **3건 이상**이면서 전체의 **55% 이상**
 - ❔ **미확인** — 위 조건을 모두 충족하지 않는 경우
 
-집계에는 **시간 가중치(지수 감쇠)** 가 적용됩니다. 리뷰 작성일로부터 **90일마다 가중치가 절반**으로 줄어들되, 리뷰가 적은 매장에서 오래된 리뷰가 지나치게 무력화되지 않도록 **최소 가중치(바닥값)** 를 둡니다. 덕분에 과거에 '가능'이었던 매장도 최근 반대 리뷰가 쌓이면 **빠르게 상태가 바뀌어**, 정보가 고착되지 않습니다.
+한국관광공사 등 **공식 출처로 검증된 매장은 리뷰가 적어도 '가능'** 으로 표시합니다. 단, 리뷰로 '불가'가 확정된 크기는 '불가'로 표시합니다.
+
+집계에는 **시간 가중치(지수 감쇠)** 가 적용됩니다. 리뷰 작성일로부터 **90일마다 가중치가 절반**으로 줄어들되, 리뷰가 적은 매장에서 오래된 리뷰가 지나치게 무력화되지 않도록 **최소 가중치(0.3)** 를 둡니다. 덕분에 과거에 '가능'이었던 매장도 최근 반대 리뷰가 쌓이면 **빠르게 상태가 바뀌어**, 정보가 고착되지 않습니다.
 
 ### 2. 영수증 OCR 방문 인증
 
 ```
-영수증 촬영 → AI 서버 · Google Cloud Vision OCR → 텍스트에서 상호명 추출 → 매장 상호명과 대조 → 일치 시 리뷰 작성 허용
+영수증 촬영 → AI 서버 · Google Cloud Vision OCR
+   ├─ 상호명 추출 → 매장 상호명과 대조
+   └─ 사업자등록번호 · 거래일시 · 승인번호 · 결제 금액 추출 → SHA-256 해시 (영수증 지문)
+        → 백엔드가 이미 사용한 영수증인지 확인
+   → 상호명이 일치하고 처음 쓰는 영수증이면 리뷰 작성 허용
+   → 리뷰 등록 시 영수증 지문 저장
 ```
+
+같은 영수증으로 리뷰를 반복해서 쓰지 못하도록 **영수증 지문**으로 재사용을 막습니다. 지문은 해시값으로만 전달·저장하며, 추출한 원본 값과 영수증 사진은 저장하지 않습니다.
 
 ### 3. AI 도장 생성
 
 ```
 반려견 사진 → YOLOv8n (COCO class 16 · dog, 반려견 영역 탐지) → rembg · U2Net (배경 제거) → 도장 이미지 생성
-                     └─ 인식 실패 시 → 🐾 발바닥 기본 도장
+                     └─ 인식 실패 시 → 🐶 강아지 아이콘 기본 도장
 ```
 
 세그멘테이션은 메모리를 많이 쓰는 작업이라, `asyncio.Semaphore` + `asyncio.to_thread`로 요청을 **직렬화**해 메모리 제한 환경(EC2)에서의 OOM을 방지합니다.
 
-### 4. 맞춤 코스 추천
+### 4. 문장으로 해시태그 찾기
 
 ```
-[사전] 매장별 해시태그 + 리뷰 텍스트 → AI 서버 · text-embedding-3-small → pgvector에 저장
+문장 입력 (최대 100자)
+   → AI 서버가 문장을 절 단위로 분리 → 절마다 임베딩 (text-embedding-3-small)
+   → 태그 19개의 예시 문장 456개와 코사인 유사도 비교
+   → 절마다 가장 가까운 태그 선택, 유사도 0.61 이상만 채택
+   → 점수가 높은 순으로 최대 5개 반환
+        └─ 맞는 태그가 없으면 → 사용자가 태그를 직접 선택
+```
+
+"시끄럽지 않은 곳"과 같은 **부정·회피 표현은 따로 처리**해 반대 뜻의 태그가 선택되지 않도록 합니다.
+
+### 5. 맞춤 코스 추천
+
+```
+[사전] 백엔드가 매장별 해시태그 + 리뷰 텍스트를 AI 서버로 전송
+   → AI 서버가 임베딩(text-embedding-3-small)을 생성해 반환 → 백엔드가 pgvector에 저장
 
 사용자 입력 (출발지 · 크기 · 목적 · 소요 시간 · 해시태그)
    → AI 서버가 선택 태그를 쿼리 임베딩으로 변환해 반환
-   → 후보 매장 필터: 해당 크기 '가능' 판정  또는  한국관광공사 반려동물 동반여행 정보와 매칭
+   → 후보 매장 필터: 해당 크기 '가능' 판정  또는  공식 반려동물 동반 정보(한국관광공사 · 한국문화정보원)와 매칭
    → 백엔드가 pgvector 코사인 유사도로 매장 검색·랭킹 → 매장 선정
+        └─ 출발 매장을 코스에 넣도록 선택한 경우 → 첫 장소로 포함
    → TMAP 보행자 경로 API로 장소 간 경로·거리·시간 산출
+        └─ 호출 실패 시 → 총 거리·시간을 직선거리로 계산 (경로선은 표시하지 않음)
    → 코스 인근 공원·관광지(KorPetTourService2) 함께 제안
+
+장소 편집 → 뺀 장소를 제외하고 경로·거리·시간 재계산
 ```
 
-> AI 서버는 **임베딩 값만 반환**하고, 벡터 검색과 랭킹은 백엔드가 자체 쿼리로 수행합니다.
+> 코스 추천에서 AI 서버는 **임베딩 값만 반환**하고, 벡터 저장·검색과 랭킹은 백엔드가 수행합니다.
 
 <br />
 
@@ -307,21 +334,24 @@
 
 ### 한국관광공사 반려동물 동반여행 서비스 (`KorPetTourService2`)
 
-`areaBasedList2`로 반려동물 동반 가능 여행지 정보를 실시간 조회합니다.
+`areaBasedList2`로 반려동물 동반 가능 여행지 정보를 실시간 조회합니다. 전국 서비스에 맞춰 **요청 위치 주변의 시군구별로** 조회합니다.
 
-- **조회 기준 전환** — 실측 결과 전국 9,685건 중 `areaCode`가 채워진 건은 542건(**6%**)에 불과해 지역 기준 조회가 불가능했습니다. 법정동 코드(`lDongRegnCd` · `lDongSignguCd`)로 전환해 **커버리지 99.9%** 를 확보했습니다. 분류 역시 `cat1~3`이 대부분 공백이어서 `lclsSystm1~3`을 사용했습니다.
+- **조회 기준 전환** — 실측 당시 전국 9,685건 중 `areaCode`가 채워진 건은 542건(**6%**)에 불과해 지역 기준 조회가 불가능했습니다. 법정동 코드(`lDongRegnCd` · `lDongSignguCd`)로 전환해 **커버리지 99.9%** 를 확보했습니다. 분류 역시 `cat1~3`이 대부분 공백이어서 `lclsSystm1~3`을 사용했습니다.
 - **매장 매칭** — 조회된 장소를 **상호명 유사도 + 좌표 거리** 기준의 단계별 규칙으로 서비스 매장과 매칭합니다. 매칭된 매장은 리뷰가 쌓이기 전 단계에서 동반 가능 여부의 **보조 근거**로 표시되고, 코스 추천 후보에도 포함됩니다. 분류 코드로 선별한 공원·관광지는 코스 인근 추천에 활용합니다.
 - **처리 방식** — 응답은 요청 처리 시점에만 사용하며 데이터베이스에 저장하지 않습니다.
 
 ### 기타 API · 파일데이터
 
-| 데이터                                           | 활용                                      |
-| ------------------------------------------------ | ----------------------------------------- |
-| 소상공인시장진흥공단 상가(상권)정보              | 매장 기본정보(상호명·주소·업종·좌표) 구축 |
-| Google Cloud Vision API                          | 영수증 텍스트 인식(OCR) 기반 방문 인증    |
-| OpenAI Embeddings API (`text-embedding-3-small`) | 태그 기반 코스 추천 유사도 검색           |
-| TMAP 보행자 경로 API (SK텔레콤)                  | 추천 코스의 도보 경로·거리·소요 시간 산출 |
-| 네이버 지도 API (네이버클라우드)                 | 매장 탐색 지도 및 코스 경로 표시          |
+| 데이터                                                      | 활용                                                                                   |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 소상공인시장진흥공단 상가(상권)정보                         | 전국 매장 기본정보(상호명·주소·업종·좌표) 구축                                         |
+| 한국문화정보원 전국 반려동물 동반 가능 문화시설 위치 데이터 | 매장명·좌표로 매칭해 동반 정보 출처 표시, 지도, 코스 추천 후보, 거절 시 인근 매장 추천 |
+| Google Cloud Vision API                                     | 영수증 텍스트 인식(OCR) 기반 방문 인증                                                 |
+| OpenAI Embeddings API (`text-embedding-3-small`)            | 코스 추천 유사도 검색, 문장에서 해시태그 찾기                                          |
+| TMAP 보행자 경로 API (SK텔레콤)                             | 추천 코스의 도보 경로·거리·소요 시간 산출                                              |
+| 네이버 지도 API (네이버클라우드)                            | 매장 탐색 지도 및 코스 경로 표시                                                       |
+| 카카오 로그인 API                                           | 카카오 계정 로그인·가입·연동                                                           |
+| Resend                                                      | 비밀번호 재설정 메일 발송                                                              |
 
 <br />
 
@@ -330,9 +360,9 @@
 <img width="1640" height="880" alt="시스템 아키텍처@1x" src="https://github.com/user-attachments/assets/f91f3465-b000-4973-a938-5486666b1ca1" />
 
 
-- [**`walwang-app`**](https://github.com/KTO-TourData-2026/walwang-app) — Android 앱. 지도·리뷰·도장·코스 추천 UI.
-- **`walwang-be`** _(private)_ — Spring Boot REST API. 매장·리뷰·동반 판정·코스 추천, 공간 쿼리와 벡터 검색, 외부 API 연동, 관리자 콘솔.
-- **`walwang-ai`** _(private)_ — FastAPI 단일 마이크로서비스. 영수증 OCR, 반려견 탐지·배경 제거(도장 생성), 태그·리뷰 임베딩 생성.
+- [**`walwang-app`**](https://github.com/KTO-TourData-2026/walwang-app) — Android 앱. 지도·리뷰·도장·여권·친구·코스 추천 UI.
+- **`walwang-be`** _(private)_ — Spring Boot REST API. 매장·리뷰·동반 판정·코스 추천, 카카오 로그인, 프로필·친구·차단, 여권 일기·좋아요·댓글, 문장으로 태그 찾기, 공간 쿼리와 벡터 검색, 외부 API 연동, 관리자 콘솔.
+- **`walwang-ai`** _(private)_ — FastAPI 단일 마이크로서비스. 영수증 OCR(상호명 대조 · 재사용 방지용 영수증 지문), 반려견 탐지·배경 제거(도장 생성), 문장에서 해시태그 추출, 태그·리뷰 임베딩 생성.
 
 <br />
 
@@ -360,13 +390,14 @@
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Language · Build | ![Java 17](https://img.shields.io/badge/Java_17-007396?style=flat-square&logo=openjdk&logoColor=white) ![Gradle](https://img.shields.io/badge/Gradle-02303A?style=flat-square&logo=gradle&logoColor=white)                                                                                                                                                                                                                                                                                                                                                                    |
 | Framework        | ![Spring Boot 4.1.0](https://img.shields.io/badge/Spring_Boot_4.1.0-6DB33F?style=flat-square&logo=springboot&logoColor=white) ![Spring Web MVC](https://img.shields.io/badge/Spring_Web_MVC-6DB33F?style=flat-square&logo=spring&logoColor=white) ![Spring Security](https://img.shields.io/badge/Spring_Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white) ![Bean Validation](https://img.shields.io/badge/Bean_Validation-6DB33F?style=flat-square&logo=spring&logoColor=white)                                                                         |
-| ORM · Database   | ![Spring Data JPA](https://img.shields.io/badge/Spring_Data_JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![Hibernate Spatial](https://img.shields.io/badge/Hibernate_Spatial-59666C?style=flat-square&logo=hibernate&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) |
-| Auth · Security  | ![JWT (jjwt)](https://img.shields.io/badge/JWT_%28jjwt%29-000000?style=flat-square&logo=jsonwebtokens&logoColor=white) ![BCrypt](https://img.shields.io/badge/BCrypt-338033?style=flat-square) ![TOTP](https://img.shields.io/badge/TOTP-5C6BC0?style=flat-square)                                                                                                                                                                                                                                                                                                            |
+| ORM · Database   | ![Spring Data JPA](https://img.shields.io/badge/Spring_Data_JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![Hibernate Spatial](https://img.shields.io/badge/Hibernate_Spatial-59666C?style=flat-square&logo=hibernate&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) ![PostGIS](https://img.shields.io/badge/PostGIS-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![pgvector](https://img.shields.io/badge/pgvector-4169E1?style=flat-square&logo=postgresql&logoColor=white) |
+| Auth · Security  | ![JWT (jjwt)](https://img.shields.io/badge/JWT_%28jjwt%29-000000?style=flat-square&logo=jsonwebtokens&logoColor=white) ![BCrypt](https://img.shields.io/badge/BCrypt-338033?style=flat-square) ![TOTP](https://img.shields.io/badge/TOTP-5C6BC0?style=flat-square) ![Kakao Login](https://img.shields.io/badge/Kakao_Login-FEE500?style=flat-square&logo=kakaotalk&logoColor=black) |
+| Storage · Mail | ![Supabase Storage](https://img.shields.io/badge/Supabase_Storage-3FCF8E?style=flat-square&logo=supabase&logoColor=white) ![Resend](https://img.shields.io/badge/Resend-000000?style=flat-square&logo=resend&logoColor=white) |
 | View · Docs      | ![Mustache](https://img.shields.io/badge/Mustache-E34F26?style=flat-square&logo=mustache&logoColor=white) ![SpringDoc OpenAPI](https://img.shields.io/badge/SpringDoc_OpenAPI-85EA2D?style=flat-square&logo=swagger&logoColor=black)                                                                                                                                                                                                                                                                                                                                          |
 | Image · Test     | ![Thumbnailator](https://img.shields.io/badge/Thumbnailator-FF8A3D?style=flat-square) ![JUnit 5](https://img.shields.io/badge/JUnit_5-25A162?style=flat-square&logo=junit5&logoColor=white)                                                                                                                                                                                                                                                                                                                                                                                   |
 | Infra · CI/CD    | ![AWS EC2](https://img.shields.io/badge/AWS_EC2-FF9900?style=flat-square&logo=amazonec2&logoColor=white) ![Nginx](https://img.shields.io/badge/Nginx-009639?style=flat-square&logo=nginx&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)                                                                                                                                                                                                                                          |
 
-Hibernate Spatial로 PostGIS 공간 쿼리(좌표·거리 기반 매장 검색)를 처리하고, 관리자 콘솔은 Mustache로 렌더링합니다.
+Hibernate Spatial로 PostGIS 공간 쿼리(좌표·거리 기반 매장 검색)를, pgvector로 코스 추천 유사도 검색을 처리합니다. 반려견 사진과 도장 이미지는 Supabase Storage에 저장하고, 관리자 콘솔은 Mustache로 렌더링합니다.
 
 ### 🤖 AI
 
